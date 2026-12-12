@@ -1,16 +1,19 @@
 package app2
 {
 	import app2.data.ConstantsApp;
-	import app2.ui.buttons.*;
+	import app2.ui.DevView;
 	import app2.ui.LoaderDisplay;
 	import app2.ui.OpenedInBrowserPopup;
 	import app2.ui.RoundedRectangle;
+	import app2.ui.buttons.*;
+
 	import com.fewfre2.display.*;
+	import com.fewfre2.events.FewfEvent;
 	import com.fewfre2.utils.AssetManager;
 	import com.fewfre2.utils.Fewf;
+
 	import ext.ParentApp;
-	import resources.Resource;
-	
+
 	import flash.display.Bitmap;
 	import flash.display.DisplayObject;
 	import flash.display.Loader;
@@ -18,12 +21,15 @@ package app2
 	import flash.display.StageAlign;
 	import flash.display.StageScaleMode;
 	import flash.events.Event;
-	import flash.net.navigateToURL;
+	import flash.events.KeyboardEvent;
 	import flash.net.URLLoader;
 	import flash.net.URLRequest;
+	import flash.net.navigateToURL;
 	import flash.system.Capabilities;
 	import flash.system.LoaderContext;
 	import flash.utils.ByteArray;
+
+	import resources.Resource;
 
 	[SWF(backgroundColor="0x6A7495" , width="900" , height="425")]
 	public class Main extends Sprite
@@ -62,6 +68,7 @@ package app2
 			
 			_setupI18n();
 			_addToolsTray();
+			stage.addEventListener(KeyboardEvent.KEY_DOWN, _onKeyDown);
 			
 			// Use quick app id if there is one
 			switch(getQuickAppId()) {
@@ -123,7 +130,9 @@ package app2
 					"read_more": { "text":"Read more" },
 					"Discord": { "text":"Discord" },
 					"open_app_start": { "text":"= open on app load" },
-					"OpenedInBrowser": { "text":"Link opened in web browser" }
+					"OpenedInBrowser": { "text":"Link opened in web browser" },
+					"dev_view_title": { "text":"Dev View" },
+					"dev_view_url": { "text":"{0}" }
 				}
 			});
 		}
@@ -309,10 +318,44 @@ package app2
 			navigateToURL(new URLRequest(url), "_blank");
 			addChild(_openedInBrowserPopup);
 		}
-		
+
 		public function reopenSelectionLauncher() : void {
 			removeChild(toolLoader);
 			_addToolsTray();
+		}
+		
+		/***************************
+		* Dev View
+		****************************/
+		private var _devView : DevView;
+
+		private function _onKeyDown(e:KeyboardEvent) : void {
+			// Only while the tools tray is showing, so it doesn't interfere with a loaded tool
+			if(e.charCode == 96 && _toolsTray && _toolsTray.parent) { // 96 = `
+				_toggleDevView();
+			}
+		}
+
+		private function _toggleDevView() : void {
+			if(_devView && _devView.parent) {
+				_closeDevView();
+				return;
+			}
+			if(!_devView) {
+				_devView = new DevView().on(DevView.URL_CHOSEN, _onDevViewUrlChosen).on(DevView.CLOSE, function(e:Event):void{ _closeDevView(); });
+			}
+			_devView.appendTo(this);
+		}
+
+		private function _closeDevView() : void {
+			if(_devView) _devView.removeSelf();
+		}
+
+		private function _onDevViewUrlChosen(e:FewfEvent) : void {
+			_closeDevView();
+			var tUrl:String = _networkProtocol+"://"+String(e.data);
+			var tSplitIndex:int = tUrl.lastIndexOf("/")+1;
+			_doToolChoiceClicked(tUrl.substr(0, tSplitIndex), tUrl.substr(tSplitIndex));
 		}
 		
 		/***************************

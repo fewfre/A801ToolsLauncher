@@ -1,7 +1,8 @@
 package ext
 {
-	import ext.FancySliderExt;
 	import app2.Main;
+
+	import ext.FancySliderExt;
 
 	public class ParentApp
 	{
@@ -14,7 +15,7 @@ package ext
 			return "start";
 		}
 		
-		public static function newFancySlider(props:Object) {
+		public static function newFancySlider(props:Object) : * {
 			return new FancySliderExt(props);
 		}
 		
