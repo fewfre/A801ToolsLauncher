@@ -1,0 +1,13 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "swf",
+			"request": "launch",
+			"name": "Build and Debug Tools Launcher SWF",
+			"program": "${workspaceFolder}/tools.swf",
+			"runtimeExecutable": "C:\\Program Files (x86)\\Adobe\\Adobe Flash CS6\\Players\\Debug\\FlashPlayerDebugger.exe",
+			"preLaunchTask": "ActionScript: compile debug - asconfig.json"
+		}
+	]
+}

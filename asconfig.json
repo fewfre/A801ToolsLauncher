@@ -1,42 +1,34 @@
 {
-	"config": "air",
-	"application": "application.xml",
-	"type":"app",
+	"config": "flex",
+	"type": "app",
 	"compilerOptions": {
 		"source-path": ["src"],
-		"output": "bin/tools.swf",
+		"output": "tools.swf",
+		"target-player": "32.0",
+		"swf-version": 43,
 		"strict": true,
 		"warnings": true,
 		"default-frame-rate": 30,
 		"default-background-color": "#FFFFFF",
-		"default-size": { "width": 900, "height": 425 },
-		// "target-player": "3.0",
-		"accessible": false,
-		"advanced-telemetry": false,
-		"benchmark": false,
 		"optimize": true,
 		"omit-trace-statements": true,
-		"show-unused-type-selector-warnings": true,
 		"use-network": true,
-		"use-resource-bundle-metadata": true,
-		"verbose-stacktraces": false,
 		"static-link-runtime-shared-libraries": true,
 		"library-path": [
-			"./fla/interface.swc",
+			"fla/interface.swc",
 			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs",
 			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs/flash.swc",
 			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs/11.0/textLayout.swc"
 		],
+		// Force-link all of interface.swc: fl component skins are looked up by name at runtime,
+		// and tools loaded as child swfs use this swf's component classes (e.g. ParentApp.newFancySlider)
 		"include-libraries": [
-			"./fla/interface.swc",
-			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs",
-			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs/flash.swc",
-			"C:/Program Files (x86)/Adobe/Adobe Flash CS6/Common/Configuration/ActionScript 3.0/libs/11.0/textLayout.swc"
+			"fla/interface.swc"
 		]
 	},
 	"files": [
 		"src/app2/Main.as"
 	],
-	"__comment":"Needed since main is inside two sub folders? https://stackoverflow.com/a/3885656/1411473",
+	"__comment": "Needed since main is inside two sub folders? https://stackoverflow.com/a/3885656/1411473",
 	"additionalOptions": "-compiler.source-path=./src"
 }
