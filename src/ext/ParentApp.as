@@ -1,8 +1,8 @@
 package ext
 {
-	import app2.Main;
-
 	import ext.FancySliderExt;
+
+	import tools_launcher.app.Main;
 
 	public class ParentApp
 	{

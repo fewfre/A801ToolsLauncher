@@ -27,7 +27,7 @@
 		]
 	},
 	"files": [
-		"src/app2/Main.as"
+		"src/tools_launcher/app/Main.as"
 	],
 	"__comment": "Needed since main is inside two sub folders? https://stackoverflow.com/a/3885656/1411473",
 	"additionalOptions": "-compiler.source-path=./src"
