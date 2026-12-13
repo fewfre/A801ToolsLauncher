@@ -1,10 +1,15 @@
 package ext
 {
-	import flash.display.*;
-	import flash.events.*;
-	import fl.events.*;
 	import fl.controls.Slider;
+	import fl.events.*;
+
+	import flash.events.*;
 	
+	/**
+	 * @deprecated - original purpose was for ParentApp to pass this class to child apps who lost the styling of sliders in AIR apps,
+	 * however this can instead be fixed by manually resetting the styles to the slider in the child app (ex: `_slider.setStyle('thumbUpSkin', SliderThumb_upSkin)`).
+	 * Leaving this in for backwards compatibility only
+	 */
 	public class FancySliderExt extends Slider
 	{
 		// Storage

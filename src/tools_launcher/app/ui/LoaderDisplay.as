@@ -38,18 +38,27 @@ package tools_launcher.app.ui
 			_loadingSpinner.removeSelf().destroy();
 		}
 		
+		// For loads that don't go through Fewf.assets (ex: the tool swf download) - pass on their ProgressEvent values here
+		public function setProgress(pBytesLoaded:Number, pBytesTotal:Number) : LoaderDisplay {
+			_loadProgressText.setText(String(Math.floor(pBytesLoaded/1024))+" KB / "+String(Math.floor(pBytesTotal/1024))+" KB");
+			return this;
+		}
+
+		public function setFinished() : LoaderDisplay {
+			_leftToLoadText.setI18n("loading_finished");
+			_loadProgressText.text = "";
+			return this;
+		}
+
 		private function _onPackLoaded(e:FewfEvent) : void {
 			_leftToLoadText.setI18n("loading", e.data.itemsLeftToLoad);
 			if(e.data.itemsLeftToLoad <= 0) {
-				_leftToLoadText.setI18n("loading_finished");
-				_loadProgressText.text = "";
+				setFinished();
 			}
 		}
-		
+
 		private function _onLoadProgress(e:ProgressEvent) : void {
-			//_loadingSpinner.rotation += 10;
-			//trace("Loading: "+String(Math.floor(e.bytesLoaded/1024))+" KB of "+String(Math.floor(e.bytesTotal/1024))+" KB.");
-			_loadProgressText.setText(String(Math.floor(e.bytesLoaded/1024))+" KB / "+String(Math.floor(e.bytesTotal/1024))+" KB");
+			setProgress(e.bytesLoaded, e.bytesTotal);
 		}
 	}
 }

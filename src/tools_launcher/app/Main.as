@@ -9,12 +9,16 @@ package tools_launcher.app
 	import flash.display.StageAlign;
 	import flash.display.StageScaleMode;
 	import flash.events.Event;
+	import flash.events.IOErrorEvent;
 	import flash.events.KeyboardEvent;
+	import flash.events.ProgressEvent;
+	import flash.events.SecurityErrorEvent;
 	import flash.net.URLLoader;
 	import flash.net.URLRequest;
 	import flash.net.navigateToURL;
 	import flash.system.LoaderContext;
 	import flash.utils.ByteArray;
+	import flash.utils.setTimeout;
 
 	import tools_launcher.app.data.ConstantsApp;
 	import tools_launcher.app.screens.DevView;
@@ -35,8 +39,6 @@ package tools_launcher.app
 	{
 		// Storage
 		private var _loaderDisplay   : LoaderDisplay;
-		private var _config          : Object;
-		private var _defaultLang     : String;
 		private var _swfUrlBase      : String;
 		private var _networkProtocol : String;
 		
@@ -60,10 +62,6 @@ package tools_launcher.app
 			stage.align = StageAlign.TOP;
 			stage.scaleMode = StageScaleMode.SHOW_ALL;
 			stage.frameRate = 16;
-
-			// _loaderDisplay = addChild( new LoaderDisplay({ x:stage.stageWidth * 0.5, y:stage.stageHeight * 0.5 }) ) as LoaderDisplay;
-			
-			// _startPreload();
 			
 			_setupI18n();
 			_addToolsTray();
@@ -77,43 +75,6 @@ package tools_launcher.app
 				}
 			}
 		}
-		
-		// private function _startPreload() : void {
-		// 	_load([
-		// 		_swfUrlBase+"resources/config.json",
-		// 	], String( new Date().getTime() ), _onPreloadComplete);
-		// }
-		
-		// private function _onPreloadComplete() : void {
-		// 	_config = Fewf.assets.getData("config");
-		// 	_defaultLang = _getDefaultLang(_config.languages["default"]);
-			
-		// 	_startLoad();
-		// }
-		
-		// private function _startLoad() : void {
-		// 	var now:Date = new Date();
-		// 	var cb = [now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()].join("-");
-		// 	var tPacks = [
-		// 		_swfUrlBase+"resources/i18n/"+_defaultLang+".json",
-		// 		// [_swfUrlBase+"resources/interface.swf", { useCurrentDomain:true }],
-		// 		// _swfUrlBase+"resources/flags.swf",
-		// 	];
-			
-		// 	_load(tPacks, cb, _onLoadComplete);
-		// }
-		
-		// private function _onLoadComplete() : void {
-		// 	Fewf.i18n.parseFile(_defaultLang, Fewf.assets.getData(_defaultLang));
-			
-		// 	_loaderDisplay.destroy();
-		// 	removeChild( _loaderDisplay );
-		// 	_loaderDisplay = null;
-			
-		// 	// _world = addChild(new World(stage)) as World;
-		// 	// loadSwfApplication();
-		// 	_addToolsTray();
-		// }
 		
 		private function _setupI18n() : void {
 			Fewf.i18n.parseFile("en", {
@@ -158,7 +119,6 @@ package tools_launcher.app
 			btns[0].x -= 10;
 			btns[2].x += 10;
 			btns[1].Text.size = 15;
-			btns[2].Text.enableShrinkToAutoFitWidth(-1);
 			
 			_addTfmHeartButton(btns[1].x + 34, btns[1].y - 55, btns[1].parent as Sprite);
 			
@@ -307,11 +267,6 @@ package tools_launcher.app
 			navigateToURL(new URLRequest(url), "_blank");
 			addChild(_openedInBrowserPopup);
 		}
-
-		public function reopenSelectionLauncher() : void {
-			removeChild(toolLoader);
-			_addToolsTray();
-		}
 		
 		/***************************
 		* Dev View
@@ -358,24 +313,8 @@ package tools_launcher.app
 		private function _loadTool(swfUrl:String, base:String) : void {
 			toolSwfUrl = swfUrl;
 			toolSwfUrlBase = base;
-			// initialisationPreChargeur();
 			_toolStartLoad();
 		}
-
-		// protected function initialisationPreChargeur() : void
-		// {
-		// 	throw new Error("Cette fonction doit être surchargée.");
-		// }// end function
-
-		// protected function chargementEnCours(event:ProgressEvent) : void
-		// {
-		// 	throw new Error("Cette fonction doit être surchargée.");
-		// }// end function
-
-		// protected function finChargement(event:Event) : void
-		// {
-		// 	throw new Error("Cette fonction doit être surchargée.");
-		// }// end function
 
 		private function _toolStartLoad() : void {
 			_loaderDisplay = new LoaderDisplay().move(stage.stageWidth * 0.5, stage.stageHeight * 0.5).appendTo(this);
@@ -383,47 +322,86 @@ package tools_launcher.app
 			toolUrlLoader = new URLLoader();
 			toolUrlLoader.dataFormat = "binary";
 			toolUrlLoader.addEventListener("complete", _onToolLoadComplete);
-			// toolUrlLoader.addEventListener("progress", chargementEnCours);
+			toolUrlLoader.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			toolUrlLoader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
+			toolUrlLoader.addEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
 			var now:Date = new Date(), cb:String = [ConstantsApp.VERSION, now.getFullYear(), now.getMonth(), now.getDate()].join("-"); // Cache break once a day to be safe
 			toolUrlLoader.load(new URLRequest(toolSwfUrl + "?d=" + cb));
 		}
 
-		private var _loadedContent:*;
+		private function _onToolLoadProgress(e:ProgressEvent) : void {
+			if(_loaderDisplay) _loaderDisplay.setProgress(e.bytesLoaded, e.bytesTotal);
+		}
+
 		private function _onToolLoadComplete(event:Event) : void {
 			var data:ByteArray = toolUrlLoader.data as ByteArray;
 			var ctx:LoaderContext = new LoaderContext();
 			ctx.allowCodeImport = true;
-			ctx.parameters = { swfUrlBase:toolSwfUrlBase };
+			ctx.parameters = {
+				swfUrlBase: toolSwfUrlBase,
+				reopenSelectionLauncherSharedEventName: ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME
+			};
 			
 			// Remove all elements on screen
 			while (numChildren) {
 				removeChildAt(0);
 			}
-			_loaderDisplay.appendTo(this); // Re-add loader
+			if(_loaderDisplay) _loaderDisplay.setFinished().appendTo(this); // Re-add loader; download is done, swf is now initializing
 			
 			try {
 				// Add SWF to stage
 				toolLoader = new Loader();
-				// toolLoader.contentLoaderInfo.addEventListener("complete", finChargement);
 				toolLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, function(e:Event):void{
-					_loaderDisplay.destroy();
-					_loaderDisplay.removeSelf();
-					_loaderDisplay = null;
+					_removeLoaderDisplay();
 				});
+				toolLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+				// Shared events can be triggered by the child tool
+				toolLoader.contentLoaderInfo.sharedEvents.addEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
 				toolLoader.loadBytes(data, ctx);
 				addChild(toolLoader);
 			}
-			catch(e:*) {}
+			catch(e:*) {
+				_onToolLoadFailed(e);
+			}
 		}
-		
-		/***************************
-		* Helper Methods
-		****************************/
-		private function _load(pPacks:Array, pCacheBreaker:String, pCallback:Function) : void {
-			Fewf.assets.loadArray(pPacks, { cb:pCacheBreaker }).then(function():void{
-				pCallback();
-				pCallback = null;
-			});
+
+		// Download or swf load failed; go back to the tools tray instead of leaving the loader up forever
+		private function _onToolLoadFailed(e:*) : void {
+			trace("[Main](_onToolLoadFailed) Failed to load tool '"+toolSwfUrl+"': "+e);
+			_removeLoaderDisplay();
+			_unloadTool();
+			if(!_toolsTray || !_toolsTray.parent) { _addToolsTray(); }
+		}
+
+		// Fully unloads the current tool, so it stops running and can't dispatch shared events anymore
+		private function _unloadTool() : void {
+			if(!toolLoader) { return; }
+			toolLoader.contentLoaderInfo.sharedEvents.removeEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
+			toolLoader.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			if(toolLoader.parent) { toolLoader.parent.removeChild(toolLoader); }
+			// Deferred since this can be called from inside the tool's own dispatchEvent, and its code may still run after it returns
+			var tLoader:Loader = toolLoader;
+			setTimeout(function():void{ tLoader.unloadAndStop(); }, 0);
+			toolLoader = null;
+		}
+
+		private function _removeLoaderDisplay() : void {
+			if(!_loaderDisplay) { return; }
+			_loaderDisplay.removeSelf().destroy();
+			_loaderDisplay = null;
+		}
+
+		public function reopenSelectionLauncher() : void {
+			// Ignore repeat calls (ex: double clicked back button) once the tool is already closed
+			if(!toolLoader || toolLoader.parent != this) { return; }
+			_removeLoaderDisplay(); // In case tool closed itself before it finished loading (its COMPLETE listener won't fire after unload)
+			_unloadTool();
+			_addToolsTray();
+		}
+		public function onReopenSelectionLauncher(e:Event) : void {
+			// Only the currently open tool is allowed to close itself
+			if(!toolLoader || e.currentTarget != toolLoader.contentLoaderInfo.sharedEvents) { return; }
+			reopenSelectionLauncher();
 		}
 	}
 }
