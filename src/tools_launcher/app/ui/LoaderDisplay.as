@@ -36,6 +36,8 @@ package tools_launcher.app.ui
 		public function destroy():void {
 			Fewf.assets.off(ProgressEvent.PROGRESS, _onLoadProgress).off(AssetManager.PACK_LOADED, _onPackLoaded);
 			_loadingSpinner.removeSelf().destroy();
+			_leftToLoadText.dispose();
+			_loadProgressText.dispose();
 		}
 		
 		// For loads that don't go through Fewf.assets (ex: the tool swf download) - pass on their ProgressEvent values here
