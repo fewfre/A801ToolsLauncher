@@ -31,7 +31,9 @@ package tools_launcher.app
 		// Storage
 		private var _loaderDisplay   : LoaderDisplay;
 		private var _swfUrlBase      : String;
-		
+		// Unique per launcher run; passed to tools so they can tell data saved this session apart from older sessions (ex: recent colors)
+		private var _sessionId       : String;
+
 		// Constructor
 		public function Main() {
 			super();
@@ -45,7 +47,8 @@ package tools_launcher.app
 		
 		private function _start(...args:*) : void {
 			_swfUrlBase = this.loaderInfo.parameters.swfUrlBase || "";
-			
+			_sessionId = "s" + new Date().time;
+
 			Fewf.init(stage, _swfUrlBase, "fewf-a801-tools-launcher");
 			
 			stage.align = StageAlign.TOP;
@@ -191,7 +194,8 @@ package tools_launcher.app
 			ctx.allowCodeImport = true;
 			ctx.parameters = {
 				swfUrlBase: toolSwfUrlBase,
-				reopenSelectionLauncherSharedEventName: ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME
+				reopenSelectionLauncherSharedEventName: ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME,
+				launcherSessionId: _sessionId
 			};
 			
 			// Remove all elements on screen

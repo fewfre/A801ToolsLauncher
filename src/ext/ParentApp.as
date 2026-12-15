@@ -13,7 +13,8 @@ package ext
 		private static var _main : Main;
 		/**
 		 * @deprecated - was only used by `RecentColorsListDisplay` in tools to store `recentColors` so it would follow users across tools in the current session,
-		 * and we now instead store data in the global shared object - if we do ever want it to be session-specific again we can pass a session id to the child app
+		 * and we now instead store data in the global shared object with `launcherSessionId` stored in the object to check if the data is old or not.
+		 * ex: Fewf.sharedObjectGlobal.getData("recent-colors") = { sessionId:launcherSessionId, colors:[] })
 		 */
 		public static var sharedData : Object = {};
 		

@@ -8,7 +8,7 @@
 - [Code] Lots of little cleanup
 - [Code] `ParentApp` class and other `ext` folder stuff marked @deprecated in favor of:
 	- `reopenSelectionLauncher`: now using a new `sharedEvents` listener on the child swf + passing the event name down to child swf via `reopenSelectionLauncherSharedEventName` on loader context parameters
-	- `sharedData`: instead using global "SharedObject"; since it was only used for "recent colors" and as part of this is was decided to remember it across sessions, it's unneeded; but if we do ever want session-only stuff, we can pass a sessionId (ex: timestamp upon opening) from this app and use that as a (temporary) global storage id
+	- `sharedData`: instead use global "SharedObject" with `launcherSessionId` (passed to tool via `loaderInfo.parameters`); was only used for "recent colors" before
 	- `newFancySlider`: has already been unofficially deprecated for years with nothing using it, so no new replacement needed
 	- With all of these no children need have their own awkward copies of this class anymore as it's entirely deprecated, although it will be left in this project for backwards compatibility, likely forever
 - [Code] Improved error handling for loading logic & `reopenSelectionLauncher`
