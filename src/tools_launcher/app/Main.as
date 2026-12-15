@@ -83,6 +83,7 @@ package tools_launcher.app
 					"open_app_start": { "text":"= open on app load" },
 					"OpenedInBrowser": { "text":"Link opened in web browser" },
 					"tool_load_failed": { "text":"Failed to load tool; please try again later." },
+					"save_failed": { "text":"Couldn't save setting; local storage may be disabled." },
 					"retry": { "text":"Retry" },
 					"cancel": { "text":"Cancel" },
 					"dev_view_title": { "text":"Dev View" }
@@ -164,14 +165,14 @@ package tools_launcher.app
 		/////////////////////////////
 		// Tool Loader
 		/////////////////////////////
-		private var toolSwfUrl:String;
-		private var toolSwfUrlBase:String;
-		private var toolUrlLoader:URLLoader;
-		private var toolLoader:Loader;
+		private var _toolSwfUrl     : String;
+		private var _toolSwfUrlBase : String;
+		private var _toolUrlLoader  : URLLoader;
+		private var _toolLoader     : Loader;
 
-		private function _loadTool(swfUrl:String, base:String) : void {
-			toolSwfUrl = swfUrl;
-			toolSwfUrlBase = base;
+		private function _loadTool(pSwfUrl:String, pBase:String) : void {
+			_toolSwfUrl = pSwfUrl;
+			_toolSwfUrlBase = pBase;
 			_toolStartLoad();
 		}
 
@@ -179,27 +180,27 @@ package tools_launcher.app
 			_loaderDisplay = new LoaderDisplay().move(stage.stageWidth * 0.5, stage.stageHeight * 0.5).appendTo(this)
 				.on(LoaderDisplay.CANCEL, _onToolLoadCancelled);
 			
-			toolUrlLoader = new URLLoader();
-			toolUrlLoader.dataFormat = "binary";
-			toolUrlLoader.addEventListener("complete", _onToolLoadComplete);
-			toolUrlLoader.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
-			toolUrlLoader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
-			toolUrlLoader.addEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
-			var now:Date = new Date(), cb:String = [ConstantsApp.VERSION, now.getFullYear(), now.getMonth(), now.getDate()].join("-"); // Cache break once a day to be safe
-			toolUrlLoader.load(new URLRequest(toolSwfUrl + "?d=" + cb));
+			_toolUrlLoader = new URLLoader();
+			_toolUrlLoader.dataFormat = "binary";
+			_toolUrlLoader.addEventListener("complete", _onToolLoadComplete);
+			_toolUrlLoader.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			_toolUrlLoader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
+			_toolUrlLoader.addEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
+			var tNow:Date = new Date(), tCacheBreak:String = [ConstantsApp.VERSION, tNow.getFullYear(), tNow.getMonth(), tNow.getDate()].join("-"); // Cache break once a day to be safe
+			_toolUrlLoader.load(new URLRequest(_toolSwfUrl + "?d=" + tCacheBreak));
 		}
 
 		private function _onToolLoadProgress(e:ProgressEvent) : void {
 			if(_loaderDisplay) _loaderDisplay.setProgress(e.bytesLoaded, e.bytesTotal);
 		}
 
-		private function _onToolLoadComplete(event:Event) : void {
-			var data:ByteArray = toolUrlLoader.data as ByteArray;
+		private function _onToolLoadComplete(e:Event) : void {
+			var tData:ByteArray = _toolUrlLoader.data as ByteArray;
 			_stopToolDownload();
-			var ctx:LoaderContext = new LoaderContext();
-			ctx.allowCodeImport = true;
-			ctx.parameters = {
-				swfUrlBase: toolSwfUrlBase,
+			var tContext:LoaderContext = new LoaderContext();
+			tContext.allowCodeImport = true;
+			tContext.parameters = {
+				swfUrlBase: _toolSwfUrlBase,
 				reopenSelectionLauncherSharedEventName: ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME,
 				launcherSessionId: _sessionId
 			};
@@ -212,14 +213,14 @@ package tools_launcher.app
 			
 			try {
 				// Add SWF to stage
-				toolLoader = new Loader();
-				toolLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, _onToolSwfInitialized);
-				toolLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
-				toolLoader.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
+				_toolLoader = new Loader();
+				_toolLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, _onToolSwfInitialized);
+				_toolLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+				_toolLoader.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
 				// Shared events can be triggered by the child tool
-				toolLoader.contentLoaderInfo.sharedEvents.addEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
-				toolLoader.loadBytes(data, ctx);
-				addChild(toolLoader);
+				_toolLoader.contentLoaderInfo.sharedEvents.addEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
+				_toolLoader.loadBytes(tData, tContext);
+				addChild(_toolLoader);
 			}
 			catch(err:*) {
 				_onToolLoadFailed(err);
@@ -230,13 +231,13 @@ package tools_launcher.app
 		// pError is either an ErrorEvent (IOErrorEvent / SecurityErrorEvent) or a thrown Error
 		private function _onToolLoadFailed(pError:*) : void {
 			var tDetails:String = pError is ErrorEvent ? (pError as ErrorEvent).text : pError is Error ? (pError as Error).message : String(pError);
-			trace("[Main](_onToolLoadFailed) Failed to load tool '"+toolSwfUrl+"': "+pError);
+			trace("[Main](_onToolLoadFailed) Failed to load tool '"+_toolSwfUrl+"': "+pError);
 			_stopToolDownload();
 			_removeLoaderDisplay();
 			_unloadTool();
 			if(!_toolsScreen || !_toolsScreen.parent) { _showToolsScreen(); }
 			// URLLoader errors already include the url in their text, so only add it when it's missing
-			if(tDetails.indexOf(toolSwfUrl) == -1) { tDetails = toolSwfUrl+"\n"+tDetails; }
+			if(tDetails.indexOf(_toolSwfUrl) == -1) { tDetails = _toolSwfUrl+"\n"+tDetails; }
 			_toolsScreen.showMessage("tool_load_failed", tDetails, "retry", _retryToolLoad);
 		}
 
@@ -247,7 +248,7 @@ package tools_launcher.app
 		private function _retryToolLoad() : void {
 			if(_toolsScreen) _toolsScreen.removeSelf();
 			_resetKeyboardFocus();
-			_loadTool(toolSwfUrl, toolSwfUrlBase);
+			_loadTool(_toolSwfUrl, _toolSwfUrlBase);
 		}
 
 		// User clicked cancel on the loader display, either while downloading or while the swf is initializing
@@ -260,13 +261,13 @@ package tools_launcher.app
 
 		// Stops the tool download if it's still going, and makes sure its events can no longer fire
 		private function _stopToolDownload() : void {
-			if(!toolUrlLoader) { return; }
-			toolUrlLoader.removeEventListener("complete", _onToolLoadComplete);
-			toolUrlLoader.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
-			toolUrlLoader.removeEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
-			toolUrlLoader.removeEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
-			try { toolUrlLoader.close(); } catch(err:Error) {} // Throws if no download is open (ex: it already finished)
-			toolUrlLoader = null;
+			if(!_toolUrlLoader) { return; }
+			_toolUrlLoader.removeEventListener("complete", _onToolLoadComplete);
+			_toolUrlLoader.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			_toolUrlLoader.removeEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
+			_toolUrlLoader.removeEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
+			try { _toolUrlLoader.close(); } catch(err:Error) {} // Throws if no download is open (ex: it already finished)
+			_toolUrlLoader = null;
 		}
 
 		// Runtime errors the tool itself didn't catch; otherwise these are silently ignored outside the debug player (ex: in the AIR app)
@@ -277,26 +278,26 @@ package tools_launcher.app
 			var tDetails:String = tError is Error ? (tError as Error).getStackTrace() || (tError as Error).message
 			                    : tError is ErrorEvent ? (tError as ErrorEvent).text
 			                    : String(tError);
-			trace("[Main](_onToolUncaughtError) Uncaught error in tool '"+toolSwfUrl+"': "+tDetails);
-			_lastToolError = toolSwfUrl+"\n"+tDetails;
+			trace("[Main](_onToolUncaughtError) Uncaught error in tool '"+_toolSwfUrl+"': "+tDetails);
+			_lastToolError = _toolSwfUrl+"\n"+tDetails;
 		}
 
 		// Fully unloads the current tool, so it stops running and can't dispatch shared events anymore
 		private function _unloadTool() : void {
-			if(!toolLoader) { return; }
-			toolLoader.contentLoaderInfo.sharedEvents.removeEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
-			toolLoader.contentLoaderInfo.removeEventListener(Event.COMPLETE, _onToolSwfInitialized);
-			toolLoader.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
-			toolLoader.uncaughtErrorEvents.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
-			if(toolLoader.parent) { toolLoader.parent.removeChild(toolLoader); }
+			if(!_toolLoader) { return; }
+			_toolLoader.contentLoaderInfo.sharedEvents.removeEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
+			_toolLoader.contentLoaderInfo.removeEventListener(Event.COMPLETE, _onToolSwfInitialized);
+			_toolLoader.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			_toolLoader.uncaughtErrorEvents.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
+			if(_toolLoader.parent) { _toolLoader.parent.removeChild(_toolLoader); }
 			// Deferred since this can be called from inside the tool's own dispatchEvent, and its code may still run after it returns
 			// (stage settings are re-applied after the unload for the same reason, so the tool can't change them again afterwards)
-			var tLoader:Loader = toolLoader;
+			var tLoader:Loader = _toolLoader;
 			setTimeout(function():void{
 				tLoader.unloadAndStop();
 				_applyStageSettings(); // Tool may have changed these
 			}, 0);
-			toolLoader = null;
+			_toolLoader = null;
 		}
 
 		/////////////////////////////
@@ -318,14 +319,14 @@ package tools_launcher.app
 
 		public function reopenSelectionLauncher() : void {
 			// Ignore repeat calls (ex: double clicked back button) once the tool is already closed
-			if(!toolLoader || toolLoader.parent != this) { return; }
+			if(!_toolLoader || _toolLoader.parent != this) { return; }
 			_removeLoaderDisplay(); // In case tool closed itself before it finished loading (its COMPLETE listener won't fire after unload)
 			_unloadTool();
 			_showToolsScreen();
 		}
 		public function onReopenSelectionLauncher(e:Event) : void {
 			// Only the currently open tool is allowed to close itself
-			if(!toolLoader || e.currentTarget != toolLoader.contentLoaderInfo.sharedEvents) { return; }
+			if(!_toolLoader || e.currentTarget != _toolLoader.contentLoaderInfo.sharedEvents) { return; }
 			reopenSelectionLauncher();
 		}
 	}

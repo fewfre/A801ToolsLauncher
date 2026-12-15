@@ -211,9 +211,18 @@ package tools_launcher.app.screens
 
 		private function _onQuickAppHeartClicked(e:Event) : void {
 			var tTool:Tool = (e.currentTarget as ButtonBase).data as Tool;
-			ConstantsApp.SO_QUICK_APP_ID.set(_getQuickAppTool() == tTool ? null : tTool.value); // Clicking the tool that's already set turns it off
+			var tSaveError:Error = null, tPrevValue:* = ConstantsApp.SO_QUICK_APP_ID.get();
+			try {
+				ConstantsApp.SO_QUICK_APP_ID.set(_getQuickAppTool() == tTool ? null : tTool.value); // Clicking the tool that's already set turns it off
+			} catch(err:Error) {
+				// Saving to disk can fail (ex: local storage disabled); the setting is only read on app start, so undo the in-memory
+				// change (set() already changed it before the save threw) so the hearts keep showing what's actually saved
+				ConstantsApp.SO_QUICK_APP_ID.setWithoutSaving(tPrevValue);
+				tSaveError = err;
+			}
 			// Re-render all hearts, since setting one tool unsets any other
 			for each(var tHeart:GameButton in _quickAppHearts) { _renderQuickAppHeart(tHeart); }
+			if(tSaveError) { showMessage("save_failed", tSaveError.message); }
 		}
 
 		private function _renderQuickAppHeart(pHeart:GameButton) : void {

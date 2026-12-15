@@ -13,5 +13,7 @@ package tools_launcher.fewfre.data
 		}
 		public function get():* { return _soManager.getData(_key); }
 		public function set(pVal:*):void { _soManager.setData(_key, pVal); }
+		/** Only changes the value in memory, without saving it to disk (ex: to undo a set() whose save threw) */
+		public function setWithoutSaving(pVal:*):void { _soManager.sharedObject.data[_key] = pVal; }
 	}
 }
