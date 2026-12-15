@@ -1,6 +1,9 @@
 ## V1.2 - 12 December 2026
 - An error message is now shown if a tool fails to load, instead of the loader staying up forever
 - New holiday support: The icons now change for Transformice dressroom/shaman items on Valentines Day, Easter, Halloween, and Christmas seasons
+- Tool load error message now has a "Retry" button, and the loading screen has a "Cancel" button
+- Dead Maze dressroom can now also be set to open on app load (heart button)
+- Version number now shown in the bottom right, which links to the source code
 - [Code] Removed old AIR build stuff
 - [Code] Switching swf build from FlashDevelop (as3proj) to VSCode's as3mxml extension (using asconfig.json)
 - Added a new dev screen that can be opened with ` to visit links not on the main list (for testing purposes)
@@ -13,7 +16,8 @@
 	- `newFancySlider`: has already been unofficially deprecated for years with nothing using it, so no new replacement needed
 	- With all of these no children need have their own awkward copies of this class anymore as it's entirely deprecated, although it will be left in this project for backwards compatibility, likely forever
 - [Code] Improved error handling for loading logic & `reopenSelectionLauncher`
-- Version number now shown in the bottom right, which links to the source code
+- [Code] Tools are now defined using a `Tool` enum
+- [Code] Dev screen also shows the last uncaught error from a tool
 
 
 ## V1.1 - 4 January 2021

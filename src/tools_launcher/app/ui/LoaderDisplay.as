@@ -1,66 +1,68 @@
 package tools_launcher.app.ui
 {
 	import flash.display.Sprite;
-	import flash.events.ProgressEvent;
+	import flash.events.Event;
+	import flash.utils.clearTimeout;
+	import flash.utils.setTimeout;
 
 	import tools_launcher.fewfre.display.RoundRectangle;
 	import tools_launcher.fewfre.display.TextBase;
-	import tools_launcher.fewfre.events.FewfEvent;
-	import tools_launcher.fewfre.utils.AssetManager;
-	import tools_launcher.fewfre.utils.Fewf;
 
 	public class LoaderDisplay
 	{
+		// Constants
+		public static const CANCEL : String = "loader_display_cancel"; // Cancel button was clicked
+		private static const CANCEL_BUTTON_DELAY_MS : int = 5000;
+		
 		// Storage
-		private var _root : Sprite;
-		private var _loadingSpinner	: LoadingSpinner;
-		private var _leftToLoadText	: TextBase;
-		private var _loadProgressText: TextBase;
+		private var _root              : Sprite;
+		private var _loadingSpinner    : LoadingSpinner;
+		private var _statusText        : TextBase;
+		private var _loadProgressText  : TextBase;
+		private var _cancelButton      : GameButton;
+		private var _showCancelTimeout : uint;
 		
 		// Constructor
 		public function LoaderDisplay() {
 			_root = new Sprite();
 			new RoundRectangle(500, 200).toOrigin(0.5).drawAsTray().appendTo(_root);
 			
-			Fewf.assets.on(ProgressEvent.PROGRESS, _onLoadProgress).on(AssetManager.PACK_LOADED, _onPackLoaded);
-			
 			_loadingSpinner = new LoadingSpinner(2).move(0, -45).appendTo(_root);
 			
-			_leftToLoadText = new TextBase("", { size:18 }).move(0, 10).setI18n("loading", "⌛").appendTo(_root);
+			_statusText = TextBase.i18n("loading", { size:18 }).move(0, 10).appendTo(_root);
 			_loadProgressText = new TextBase("", { size:18 }).move(0, 35).appendTo(_root);
+			
+			// Lets the user back out of a slow / stuck load
+			_cancelButton = new GameButton(100, 26).setText("cancel").setOrigin(0.5, 0).move(0, 60).appendTo(_root)
+				.onButtonClick(function(e:Event):void{ _root.dispatchEvent(new Event(CANCEL)); }) as GameButton;
+			// Only shown once the load has taken a while, so it doesn't flash up on quick loads
+			_cancelButton.visible = false;
+			_showCancelTimeout = setTimeout(function():void{ _cancelButton.visible = true; }, CANCEL_BUTTON_DELAY_MS);
 		}
 		public function move(pX:Number, pY:Number) : LoaderDisplay { _root.x = pX; _root.y = pY; return this; }
 		public function appendTo(pParent:Sprite): LoaderDisplay { pParent.addChild(_root); return this; }
 		public function removeSelf(): LoaderDisplay { if(_root.parent){ _root.parent.removeChild(_root); } return this; }
+		public function on(pType:String, pListener:Function) : LoaderDisplay { _root.addEventListener(pType, pListener); return this; }
+		public function off(pType:String, pListener:Function) : LoaderDisplay { _root.removeEventListener(pType, pListener); return this; }
 		
 		public function destroy():void {
-			Fewf.assets.off(ProgressEvent.PROGRESS, _onLoadProgress).off(AssetManager.PACK_LOADED, _onPackLoaded);
 			_loadingSpinner.removeSelf().destroy();
-			_leftToLoadText.dispose();
+			_statusText.dispose();
 			_loadProgressText.dispose();
+			clearTimeout(_showCancelTimeout);
+			_cancelButton.dispose();
 		}
 		
-		// For loads that don't go through Fewf.assets (ex: the tool swf download) - pass on their ProgressEvent values here
+		// Pass on ProgressEvent values of the tool swf download here
 		public function setProgress(pBytesLoaded:Number, pBytesTotal:Number) : LoaderDisplay {
 			_loadProgressText.setText(String(Math.floor(pBytesLoaded/1024))+" KB / "+String(Math.floor(pBytesTotal/1024))+" KB");
 			return this;
 		}
 
 		public function setFinished() : LoaderDisplay {
-			_leftToLoadText.setI18n("loading_finished");
+			_statusText.setI18n("loading_finished");
 			_loadProgressText.text = "";
 			return this;
-		}
-
-		private function _onPackLoaded(e:FewfEvent) : void {
-			_leftToLoadText.setI18n("loading", e.data.itemsLeftToLoad);
-			if(e.data.itemsLeftToLoad <= 0) {
-				setFinished();
-			}
-		}
-
-		private function _onLoadProgress(e:ProgressEvent) : void {
-			setProgress(e.bytesLoaded, e.bytesTotal);
 		}
 	}
 }

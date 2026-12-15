@@ -35,6 +35,8 @@ package tools_launcher.app
 		private var _swfUrlBase      : String;
 		// Unique per launcher run; passed to tools so they can tell data saved this session apart from older sessions (ex: recent colors)
 		private var _sessionId       : String;
+		// Last runtime error a tool didn't catch, shown in the dev view (traces are stripped from release builds, so this is the only way to see them there)
+		private var _lastToolError   : String;
 
 		// Constructor
 		public function Main() {
@@ -68,7 +70,7 @@ package tools_launcher.app
 				defaultFont: "Times New Roman", // Was misspelled "Veranda" (Verdana), which Flash rendered using its fallback font (Times New Roman); kept as-is so the look stays the same
 				defaultScale: 1,
 				strings: {
-					"loading": { text:"Items left to load: {0}" },
+					"loading": { text:"Loading..." },
 					"loading_finished": { text:"Loading complete. Initializing..." },
 					"Dressroom": { "text":"Dressroom" },
 					"Shaman Items": { "text":"Shaman Items" },
@@ -81,6 +83,8 @@ package tools_launcher.app
 					"open_app_start": { "text":"= open on app load" },
 					"OpenedInBrowser": { "text":"Link opened in web browser" },
 					"tool_load_failed": { "text":"Failed to load tool; please try again later." },
+					"retry": { "text":"Retry" },
+					"cancel": { "text":"Cancel" },
 					"dev_view_title": { "text":"Dev View" }
 				}
 			});
@@ -131,7 +135,7 @@ package tools_launcher.app
 				_devView = new DevView().on(DevView.URL_CHOSEN, _onDevViewUrlChosen).on(DevView.CLOSE, function(e:Event):void{ _closeDevView(); })
 					.on(DevView.HOLIDAY_CHANGED, _onDevViewHolidayChanged);
 			}
-			_devView.appendTo(this);
+			_devView.setLastToolError(_lastToolError).appendTo(this);
 		}
 
 		private function _closeDevView() : void {
@@ -172,7 +176,8 @@ package tools_launcher.app
 		}
 
 		private function _toolStartLoad() : void {
-			_loaderDisplay = new LoaderDisplay().move(stage.stageWidth * 0.5, stage.stageHeight * 0.5).appendTo(this);
+			_loaderDisplay = new LoaderDisplay().move(stage.stageWidth * 0.5, stage.stageHeight * 0.5).appendTo(this)
+				.on(LoaderDisplay.CANCEL, _onToolLoadCancelled);
 			
 			toolUrlLoader = new URLLoader();
 			toolUrlLoader.dataFormat = "binary";
@@ -190,6 +195,7 @@ package tools_launcher.app
 
 		private function _onToolLoadComplete(event:Event) : void {
 			var data:ByteArray = toolUrlLoader.data as ByteArray;
+			_stopToolDownload();
 			var ctx:LoaderContext = new LoaderContext();
 			ctx.allowCodeImport = true;
 			ctx.parameters = {
@@ -207,9 +213,7 @@ package tools_launcher.app
 			try {
 				// Add SWF to stage
 				toolLoader = new Loader();
-				toolLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, function(e:Event):void{
-					_removeLoaderDisplay();
-				});
+				toolLoader.contentLoaderInfo.addEventListener(Event.COMPLETE, _onToolSwfInitialized);
 				toolLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
 				toolLoader.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
 				// Shared events can be triggered by the child tool
@@ -227,12 +231,42 @@ package tools_launcher.app
 		private function _onToolLoadFailed(pError:*) : void {
 			var tDetails:String = pError is ErrorEvent ? (pError as ErrorEvent).text : pError is Error ? (pError as Error).message : String(pError);
 			trace("[Main](_onToolLoadFailed) Failed to load tool '"+toolSwfUrl+"': "+pError);
+			_stopToolDownload();
 			_removeLoaderDisplay();
 			_unloadTool();
 			if(!_toolsScreen || !_toolsScreen.parent) { _showToolsScreen(); }
 			// URLLoader errors already include the url in their text, so only add it when it's missing
 			if(tDetails.indexOf(toolSwfUrl) == -1) { tDetails = toolSwfUrl+"\n"+tDetails; }
-			_toolsScreen.showMessage("tool_load_failed", tDetails);
+			_toolsScreen.showMessage("tool_load_failed", tDetails, "retry", _retryToolLoad);
+		}
+
+		private function _onToolSwfInitialized(e:Event) : void {
+			_removeLoaderDisplay();
+		}
+
+		private function _retryToolLoad() : void {
+			if(_toolsScreen) _toolsScreen.removeSelf();
+			_resetKeyboardFocus();
+			_loadTool(toolSwfUrl, toolSwfUrlBase);
+		}
+
+		// User clicked cancel on the loader display, either while downloading or while the swf is initializing
+		private function _onToolLoadCancelled(e:Event) : void {
+			_stopToolDownload();
+			_removeLoaderDisplay();
+			_unloadTool();
+			_showToolsScreen();
+		}
+
+		// Stops the tool download if it's still going, and makes sure its events can no longer fire
+		private function _stopToolDownload() : void {
+			if(!toolUrlLoader) { return; }
+			toolUrlLoader.removeEventListener("complete", _onToolLoadComplete);
+			toolUrlLoader.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			toolUrlLoader.removeEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
+			toolUrlLoader.removeEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
+			try { toolUrlLoader.close(); } catch(err:Error) {} // Throws if no download is open (ex: it already finished)
+			toolUrlLoader = null;
 		}
 
 		// Runtime errors the tool itself didn't catch; otherwise these are silently ignored outside the debug player (ex: in the AIR app)
@@ -244,12 +278,14 @@ package tools_launcher.app
 			                    : tError is ErrorEvent ? (tError as ErrorEvent).text
 			                    : String(tError);
 			trace("[Main](_onToolUncaughtError) Uncaught error in tool '"+toolSwfUrl+"': "+tDetails);
+			_lastToolError = toolSwfUrl+"\n"+tDetails;
 		}
 
 		// Fully unloads the current tool, so it stops running and can't dispatch shared events anymore
 		private function _unloadTool() : void {
 			if(!toolLoader) { return; }
 			toolLoader.contentLoaderInfo.sharedEvents.removeEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
+			toolLoader.contentLoaderInfo.removeEventListener(Event.COMPLETE, _onToolSwfInitialized);
 			toolLoader.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
 			toolLoader.uncaughtErrorEvents.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
 			if(toolLoader.parent) { toolLoader.parent.removeChild(toolLoader); }

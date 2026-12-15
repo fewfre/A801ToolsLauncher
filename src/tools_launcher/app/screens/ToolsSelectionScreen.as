@@ -9,6 +9,7 @@ package tools_launcher.app.screens
 
 	import tools_launcher.app.data.ConstantsApp;
 	import tools_launcher.app.data.Holidays;
+	import tools_launcher.app.data.Tool;
 	import tools_launcher.app.ui.GameButton;
 	import tools_launcher.app.ui.ProductButton;
 	import tools_launcher.fewfre.display.ButtonBase;
@@ -30,6 +31,7 @@ package tools_launcher.app.screens
 		private var _tfmShamanItemsBtn    : ProductButton;
 		private var _tfmDressroomBtn      : ProductButton;
 		private var _currentHoliday       : String;
+		private var _quickAppHearts       : Vector.<GameButton> = new <GameButton>[];
 
 		// Constructor
 		public function ToolsSelectionScreen() {
@@ -43,33 +45,34 @@ package tools_launcher.app.screens
 
 			// Transformice
 			_addToolSection(0, -90, new Resource.transformice(), tBtns = new <GameButton>[
-				_tfmShamanItemsBtn = _newToolBtn(_getTfmShamanItemsImage(_currentHoliday), 1, "Shaman Items", _onTransformiceShamanItemsChosen),
-				_tfmDressroomBtn = _newToolBtn(_getTfmDressroomImage(_currentHoliday), 1, "Dressroom", _onTransformiceDressroomChosen, 90),
-				_newToolBtn(new Resource.tfmSkillTree(), 1, "Skill Tree Builder", _onTransformiceSkillTreeChosen),
+				_tfmShamanItemsBtn = _newToolBtn(Tool.TFM_SHAMAN_ITEMS, _getTfmShamanItemsImage(_currentHoliday), 1, "Shaman Items"),
+				_tfmDressroomBtn = _newToolBtn(Tool.TFM_DRESSROOM, _getTfmDressroomImage(_currentHoliday), 1, "Dressroom", 90),
+				_newToolBtn(Tool.TFM_SKILL_TREE, new Resource.tfmSkillTree(), 1, "Skill Tree Builder"),
 			], 375, 145);
 			tBtns[0].x -= 10;
 			tBtns[2].x += 10;
 			tBtns[1].Text.size = 15;
 
-			_addTfmHeartButton(tBtns[1].x + 34, tBtns[1].y - 55, tBtns[1].parent as Sprite);
+			_addQuickAppHeartButton(Tool.TFM_DRESSROOM, tBtns[1]);
 
 			_addTfmDecorationsButton(-150, -162);
 
 			// Fortoresse
 			_addToolSection(-(200+110-10), 90+25, new Resource.fortoresse(), new <GameButton>[
-				_newToolBtn(new Resource.fortDressroom(), 1, "Dressroom", _onFortoresseDressroomChosen),
+				_newToolBtn(Tool.FORT_DRESSROOM, new Resource.fortDressroom(), 1, "Dressroom"),
 			], 200);
 
 			// Deadmaze
-			_addToolSection(0, 90+25, new Resource.deadmaze(), new <GameButton>[
-				_newToolBtn(new Resource.dmDressroom(), 0.9, "Dressroom", _onDeadMazeDressroomChosen),
-				_newToolBtn(new Resource.dmBestiary(), 0.75, "Bestiary", _onDeadMazeBestiaryChosen),
-				_newToolBtn(new Resource.dmTracker(), 1, "Tracker", _onDeadMazeTrackerChosen),
+			_addToolSection(0, 90+25, new Resource.deadmaze(), tBtns = new <GameButton>[
+				_newToolBtn(Tool.DM_DRESSROOM, new Resource.dmDressroom(), 0.9, "Dressroom"),
+				_newToolBtn(Tool.DM_BESTIARY, new Resource.dmBestiary(), 0.75, "Bestiary"),
+				_newToolBtn(Tool.DM_TRACKER, new Resource.dmTracker(), 1, "Tracker"),
 			]);
+			_addQuickAppHeartButton(Tool.DM_DRESSROOM, tBtns[0]);
 
 			// Nekodancer
 			var tNekoTray:Sprite = _addToolSection(200+110-10, 90+25, new Resource.nekodancer(), new <GameButton>[
-				_newToolBtn(new Resource.nekoDressroom(), 0.8, "Dressroom", _onNekodancerDressroomChosen),
+				_newToolBtn(Tool.NEKO_DRESSROOM, new Resource.nekoDressroom(), 0.8, "Dressroom"),
 			], 200);
 			tNekoTray.getChildAt(0).y += 22;
 
@@ -89,7 +92,7 @@ package tools_launcher.app.screens
 			TextBase.i18n("open_app_start").setOrigin(0, 0.5).move(tHeartExample.x + 20 + 3, tHeartExample.y + (20/2)).appendTo(_tray);
 
 			// Add Discord Link
-			var tDiscordBtn:GameButton = _newToolBtn(new Resource.discordIcon(), 1, "Discord", _onDiscordClicked, 70);
+			var tDiscordBtn:GameButton = _newProductBtn(new Resource.discordIcon(), 1, "Discord", _onDiscordClicked, 70);
 			_tray.addChild(tDiscordBtn);
 			tDiscordBtn.getChildAt(0).y -= 4;
 			tDiscordBtn.x = (Fewf.stage.stageWidth*0.5) - 45;
@@ -117,18 +120,18 @@ package tools_launcher.app.screens
 		/////////////////////////////
 		/** Opens the tool saved as the "open on app load" choice, if there is one. Returns true if a tool was chosen. */
 		public function chooseQuickAppIfSet() : Boolean {
-			switch(_getQuickAppId()) {
-				case ConstantsApp.QUICK_APP_ID_TFM_DRESS: {
-					_onTransformiceDressroomChosen(null);
-					return true;
-				}
-			}
-			return false;
+			var tTool:Tool = _getQuickAppTool();
+			if(!tTool || tTool.isWebsite) { return false; }
+			_chooseTool(tTool);
+			return true;
 		}
 
-		/** Shows a popup over this screen; pDetails is optional untranslated text shown below the message (ex: error text) */
-		public function showMessage(pKey:String, pDetails:String=null) : ToolsSelectionScreen {
-			_messagePopup.setMessage(pKey, pDetails).appendTo(this);
+		/**
+		 * Shows a popup over this screen; pDetails is optional untranslated text shown below the message (ex: error text)
+		 * If pButtonKey is set, a button with that text is shown; clicking it closes the popup and calls pOnButtonClick()
+		 */
+		public function showMessage(pKey:String, pDetails:String=null, pButtonKey:String=null, pOnButtonClick:Function=null) : ToolsSelectionScreen {
+			_messagePopup.setMessage(pKey, pDetails).setButton(pButtonKey, pOnButtonClick).appendTo(this);
 			return this;
 		}
 
@@ -172,8 +175,12 @@ package tools_launcher.app.screens
 		/////////////////////////////
 		// Setup
 		/////////////////////////////
-		private function _newToolBtn(pImage:DisplayObject, pScale:Number, pText:String, pOnClick:Function, pHeight:int=75) : ProductButton {
-			return (new ProductButton(pHeight*1.1, pHeight).setOrigin(0.5).on(ButtonBase.CLICK, pOnClick) as ProductButton).setVisuals(pText, pImage, pScale);
+		private function _newToolBtn(pTool:Tool, pImage:DisplayObject, pScale:Number, pText:String, pHeight:int=75) : ProductButton {
+			return _newProductBtn(pImage, pScale, pText, _onToolClicked, pHeight).setData(pTool) as ProductButton;
+		}
+
+		private function _newProductBtn(pImage:DisplayObject, pScale:Number, pText:String, pOnClick:Function, pHeight:int=75) : ProductButton {
+			return (new ProductButton(pHeight*1.1, pHeight).setOrigin(0.5).onButtonClick(pOnClick) as ProductButton).setVisuals(pText, pImage, pScale);
 		}
 
 		private function _addToolSection(pX:Number, pY:Number, pIcon:Bitmap, pButtons:Vector.<GameButton>, pWidth:int=300, pHeight:int=125) : Sprite {
@@ -192,19 +199,27 @@ package tools_launcher.app.screens
 			return tSection.root;
 		}
 
-		private function _addTfmHeartButton(pX:Number, pY:Number, pParent:Sprite) : void {
-			var tHeartButton:GameButton = new GameButton(24, 24).move(pX, pY).appendTo(pParent) as GameButton;
-			var tToggleHeartAsset:Function = function(pFull:Boolean):void{
-				tHeartButton.setImage(pFull ? new Resource.heartFull() : new Resource.heartEmpty());
-				tHeartButton.Image.x += 1;
-				tHeartButton.Image.y -= 0.5;
-			};
-			tToggleHeartAsset(_getQuickAppId() == ConstantsApp.QUICK_APP_ID_TFM_DRESS);
-			tHeartButton.on(ButtonBase.CLICK, function(e:Event):void {
-				var tOn:Boolean = _getQuickAppId() != ConstantsApp.QUICK_APP_ID_TFM_DRESS; // toggle to opposite
-				ConstantsApp.SO_QUICK_APP_ID.set(tOn ? ConstantsApp.QUICK_APP_ID_TFM_DRESS : null);
-				tToggleHeartAsset(tOn);
-			});
+		// Heart on the top right corner of a tool's button, which sets that tool to open on app load (only one tool can be set at a time)
+		private function _addQuickAppHeartButton(pTool:Tool, pToolBtn:GameButton) : void {
+			var tHeartButton:GameButton = new GameButton(24, 24)
+				.move(pToolBtn.x + pToolBtn.Width*0.5 - 15.5, pToolBtn.y - pToolBtn.Height*0.5 - 10)
+				.setData(pTool).onButtonClick(_onQuickAppHeartClicked)
+				.appendTo(pToolBtn.parent as Sprite) as GameButton;
+			_quickAppHearts.push(tHeartButton);
+			_renderQuickAppHeart(tHeartButton);
+		}
+
+		private function _onQuickAppHeartClicked(e:Event) : void {
+			var tTool:Tool = (e.currentTarget as ButtonBase).data as Tool;
+			ConstantsApp.SO_QUICK_APP_ID.set(_getQuickAppTool() == tTool ? null : tTool.value); // Clicking the tool that's already set turns it off
+			// Re-render all hearts, since setting one tool unsets any other
+			for each(var tHeart:GameButton in _quickAppHearts) { _renderQuickAppHeart(tHeart); }
+		}
+
+		private function _renderQuickAppHeart(pHeart:GameButton) : void {
+			pHeart.setImage(_getQuickAppTool() == pHeart.data ? new Resource.heartFull() : new Resource.heartEmpty());
+			pHeart.Image.x += 1;
+			pHeart.Image.y -= 0.5;
 		}
 
 		private function _addTfmDecorationsButton(pX:Number, pY:Number) : void {
@@ -214,58 +229,32 @@ package tools_launcher.app.screens
 
 			var tDecorationsBtn:ButtonBase = new ButtonBase().move(pX, pY).appendTo(_tray);
 			tDecorationsBtn.addChild(tImageHolder);
-			tDecorationsBtn.addEventListener(ButtonBase.CLICK, _onTransformiceDecorationsChosen);
+			tDecorationsBtn.setData(Tool.TFM_MAP_DECORATIONS).onButtonClick(_onToolClicked);
 		}
 
-		private function _getQuickAppId() : String { return ConstantsApp.SO_QUICK_APP_ID.get(); }
+		// Returns null if no tool is set to open on app load
+		private function _getQuickAppTool() : Tool {
+			return Tool.fromValue(ConstantsApp.SO_QUICK_APP_ID.get());
+		}
 
 		/////////////////////////////
 		// Choices
 		/////////////////////////////
-		private function _onTransformiceDressroomChosen(e:*) : void {
-			_chooseTool("transformice/dressroom/", "dressroom.swf");
+		private function _onToolClicked(e:Event) : void {
+			_chooseTool((e.currentTarget as ButtonBase).data as Tool);
 		}
 
-		private function _onTransformiceShamanItemsChosen(e:*) : void {
-			_chooseTool("transformice/shaman_items/", "app.swf");
+		private function _onDiscordClicked(e:Event) : void {
+			_openLink(ConstantsApp.DISCORD_URL);
 		}
 
-		private function _onTransformiceSkillTreeChosen(e:*) : void {
-			_openLink("https://"+ConstantsApp.A801_PROJECTS_URL+"transformice/skill_tree/");
-		}
-
-		private function _onTransformiceDecorationsChosen(e:*) : void {
-			_chooseTool("transformice/decorations/", "app.swf");
-		}
-
-		private function _onDeadMazeDressroomChosen(e:*) : void {
-			_chooseTool("deadmaze/dressroom/", "dressroom.swf");
-		}
-
-		private function _onDeadMazeBestiaryChosen(e:*) : void {
-			_chooseTool("deadmaze/bestiary/", "bestiary.swf");
-		}
-
-		private function _onDeadMazeTrackerChosen(e:*) : void {
-			_openLink("https://"+ConstantsApp.A801_PROJECTS_URL+"deadmaze/tracker/");
-		}
-
-		private function _onFortoresseDressroomChosen(e:*) : void {
-			_chooseTool("fortoresse/dressroom/", "dressroom.swf");
-		}
-
-		private function _onNekodancerDressroomChosen(e:*) : void {
-			_chooseTool("nekodancer/dressroom/", "dressroom.swf");
-		}
-
-		private function _onDiscordClicked(e:*) : void {
-			_openLink("https://discord.gg/DREPH9GqWw");
-		}
-
-		// pPath is relative to the a801 projects folder (ex: "transformice/dressroom/")
-		private function _chooseTool(pPath:String, pSwf:String) : void {
-			var tBase:String = Fewf.networkProtocol+"://"+ConstantsApp.A801_PROJECTS_URL+pPath;
-			dispatchEvent(new FewfEvent(TOOL_CHOSEN, { base:tBase, swf:pSwf }));
+		private function _chooseTool(pTool:Tool) : void {
+			if(pTool.isWebsite) {
+				_openLink("https://"+ConstantsApp.A801_PROJECTS_URL+pTool.path);
+				return;
+			}
+			var tBase:String = Fewf.networkProtocol+"://"+ConstantsApp.A801_PROJECTS_URL+pTool.path;
+			dispatchEvent(new FewfEvent(TOOL_CHOSEN, { base:tBase, swf:pTool.swf }));
 		}
 
 		private function _openLink(pUrl:String) : void {

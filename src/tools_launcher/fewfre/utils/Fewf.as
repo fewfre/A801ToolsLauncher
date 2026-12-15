@@ -50,9 +50,5 @@ package tools_launcher.fewfre.utils
 			_swfUrlBase = pSwfUrlBase || "";
 			_networkProtocol = _isBrowserLoaded ? "https" : "http"; // We don't want to use https on AIR since it was causing some people issue on W7
 		}
-		
-		public static function initSO(uniqID:String) : void {
-			_sharedObject = new SharedObjectManager(uniqID);
-		}
 	}
 }

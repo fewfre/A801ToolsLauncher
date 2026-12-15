@@ -40,6 +40,8 @@ package tools_launcher.app.screens
 		// Storage
 		private var _tray        : RoundRectangle;
 		private var _holidayText : TextBase;
+		private var _errorText   : TextBase;
+		private var _errorTextY  : Number; // Error text is last, and the tray grows to fit it
 
 		// Constructor
 		public function DevView() {
@@ -54,12 +56,12 @@ package tools_launcher.app.screens
 			/****************************
 			* Background
 			*****************************/
+			// Origin is at the top, so the tray can be resized to fit the error text (see _layoutErrorText)
 			var tBtnWidth:Number = 400, tBtnHeight:Number = 26, tBtnSpacing:Number = 6;
-			var tWidth:Number = tBtnWidth + 40, tHeight:Number = 60 + DEV_VIEW_SWF_URLS.length * (tBtnHeight + tBtnSpacing) + 30 + tBtnHeight;
-			_tray = new RoundRectangle(tWidth, tHeight).toOrigin(0.5).appendTo(this);
+			_tray = new RoundRectangle(tBtnWidth + 40, 100).toOrigin(0.5, 0).appendTo(this);
 			_tray.drawAsTray();
 
-			var yy:Number = -tHeight*0.5 + 22;
+			var yy:Number = 22;
 			TextBase.i18n("dev_view_title", { size:16, y:yy }).appendTo(_tray.root);
 			yy += 25;
 
@@ -85,11 +87,40 @@ package tools_launcher.app.screens
 				new GameButton(tHolidayBtnWidth, tBtnHeight).setTextUntranslated(HOLIDAY_OVERRIDES[i].label).setOrigin(0, 0).setData(HOLIDAY_OVERRIDES[i].value).move(xx, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onHolidayClicked);
 				xx += tHolidayBtnWidth + tBtnSpacing;
 			}
+			yy += tBtnHeight + 10;
+
+			/****************************
+			* Last Tool Error
+			*****************************/
+			_errorTextY = yy;
+			_errorText = new TextBase("", { size:10, color:0xAAAAAA }).enableWordWrapUsingWidth(tBtnWidth).appendTo(_tray.root);
+			setLastToolError(null);
 		}
 		public function appendTo(pParent:Sprite) : DevView { _updateHolidayText(); pParent.addChild(this); return this; }
 		public function removeSelf(): DevView { if(this.parent){ this.parent.removeChild(this); } return this; }
 		public function on(type:String, listener:Function) : DevView { this.addEventListener(type, listener); return this; }
 		public function off(type:String, listener:Function) : DevView { this.removeEventListener(type, listener); return this; }
+
+		/** pError is null if no tool has had an uncaught error this session */
+		public function setLastToolError(pError:String) : DevView {
+			// Stack traces can be long; cap both lines and length so the tray stays on screen
+			var tMaxLines:int = 5, tMaxLength:int = 400;
+			if(pError) {
+				var tLines:Array = pError.split("\n");
+				if(tLines.length > tMaxLines) { pError = tLines.slice(0, tMaxLines).join("\n") + "\n..."; }
+				if(pError.length > tMaxLength) { pError = pError.substr(0, tMaxLength) + "..."; }
+			}
+			_errorText.setText("Last uncaught tool error: " + (pError || "none"));
+			_layoutErrorText();
+			return this;
+		}
+
+		private function _layoutErrorText() : void {
+			var tHeight:Number = _errorTextY + _errorText.height + 15;
+			_errorText.move(0, _errorTextY + _errorText.height*0.5);
+			_tray.resize(_tray.width, tHeight);
+			_tray.y = -tHeight*0.5; // Keep it centered
+		}
 
 		private function _onUrlClicked(pEvent:Event) : void {
 			dispatchEvent(new FewfEvent(URL_CHOSEN, (pEvent.currentTarget as ButtonBase).data));

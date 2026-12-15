@@ -10,6 +10,7 @@ package tools_launcher.app.data
 		/////////////////////////////
 		public static const VERSION    : String = "1.2";
 		public static const SOURCE_URL : String = "https://github.com/fewfre/A801ToolsLauncher";
+		public static const DISCORD_URL : String = "https://discord.gg/DREPH9GqWw";
 		// No protocol, since tool swfs are loaded using Fewf.networkProtocol (ex: "transformice/dressroom/" is appended to get a tool's folder)
 		public static const A801_PROJECTS_URL : String = "projects.fewfre.com/a801/";
 		
@@ -18,7 +19,6 @@ package tools_launcher.app.data
 		/////////////////////////////
 		// Shared Object
 		/////////////////////////////
-		public static const QUICK_APP_ID_TFM_DRESS: String = 'transformice-dressroom';
 		public static function get SO_QUICK_APP_ID() : SharedObjectKeyValueStore { return Fewf.sharedObject.makeStore('quick-app-id'); }
 	}
 }
