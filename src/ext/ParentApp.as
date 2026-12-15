@@ -13,8 +13,9 @@ package ext
 		private static var _main : Main;
 		/**
 		 * @deprecated - was only used by `RecentColorsListDisplay` in tools to store `recentColors` so it would follow users across tools in the current session,
-		 * and we now instead store data in the global shared object with `launcherSessionId` stored in the object to check if the data is old or not.
-		 * ex: Fewf.sharedObjectGlobal.getData("recent-colors") = { sessionId:launcherSessionId, colors:[] })
+		 * tools should instead store data in the global shared object; if it should only last for the current launcher session, save it along with the
+		 * `launcherSessionId` parameter passed to the child swf (`loaderInfo.parameters.launcherSessionId`) and ignore saved data whose id doesn't match
+		 * (ex: Fewf.sharedObjectGlobal.getData("recent-colors") = { sessionId:launcherSessionId, colors:[] })
 		 */
 		public static var sharedData : Object = {};
 		

@@ -1,4 +1,5 @@
 ## V1.2 - 12 December 2026
+- An error message is now shown if a tool fails to load, instead of the loader staying up forever
 - New holiday support: The icons now change for Transformice dressroom/shaman items on Valentines Day, Easter, Halloween, and Christmas seasons
 - [Code] Removed old AIR build stuff
 - [Code] Switching swf build from FlashDevelop (as3proj) to VSCode's as3mxml extension (using asconfig.json)
@@ -12,6 +13,7 @@
 	- `newFancySlider`: has already been unofficially deprecated for years with nothing using it, so no new replacement needed
 	- With all of these no children need have their own awkward copies of this class anymore as it's entirely deprecated, although it will be left in this project for backwards compatibility, likely forever
 - [Code] Improved error handling for loading logic & `reopenSelectionLauncher`
+- Version number now shown in the bottom right, which links to the source code
 
 
 ## V1.1 - 4 January 2021

@@ -95,6 +95,12 @@ package tools_launcher.app.screens
 			tDiscordBtn.x = (Fewf.stage.stageWidth*0.5) - 45;
 			tDiscordBtn.y = -(Fewf.stage.stageHeight*0.5) + 45;
 
+			// Add version in bottom right, which links to the source code
+			var tVersionLink:TextBase = new TextBase("v"+ConstantsApp.VERSION, { size:10, alpha:0.6 }).setOrigin(1, 1).move((Fewf.stage.stageWidth*0.5) - 6, (Fewf.stage.stageHeight*0.5) - 4).appendTo(_tray);
+			tVersionLink.buttonMode = true;
+			tVersionLink.mouseChildren = false;
+			tVersionLink.addEventListener("click", function(e:Event):void{ _openLink(ConstantsApp.SOURCE_URL); });
+
 			_messagePopup = new MessagePopup();
 
 			// Screen is reused for the whole session, so re-check holiday visuals each time it's shown
@@ -225,7 +231,7 @@ package tools_launcher.app.screens
 		}
 
 		private function _onTransformiceSkillTreeChosen(e:*) : void {
-			_openLink("https://projects.fewfre.com/a801/transformice/skill_tree/");
+			_openLink("https://"+ConstantsApp.A801_PROJECTS_URL+"transformice/skill_tree/");
 		}
 
 		private function _onTransformiceDecorationsChosen(e:*) : void {
@@ -241,7 +247,7 @@ package tools_launcher.app.screens
 		}
 
 		private function _onDeadMazeTrackerChosen(e:*) : void {
-			_openLink("https://projects.fewfre.com/a801/deadmaze/tracker/");
+			_openLink("https://"+ConstantsApp.A801_PROJECTS_URL+"deadmaze/tracker/");
 		}
 
 		private function _onFortoresseDressroomChosen(e:*) : void {
@@ -258,7 +264,7 @@ package tools_launcher.app.screens
 
 		// pPath is relative to the a801 projects folder (ex: "transformice/dressroom/")
 		private function _chooseTool(pPath:String, pSwf:String) : void {
-			var tBase:String = Fewf.networkProtocol+"://projects.fewfre.com/a801/"+pPath;
+			var tBase:String = Fewf.networkProtocol+"://"+ConstantsApp.A801_PROJECTS_URL+pPath;
 			dispatchEvent(new FewfEvent(TOOL_CHOSEN, { base:tBase, swf:pSwf }));
 		}
 

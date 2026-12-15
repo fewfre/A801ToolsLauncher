@@ -5,6 +5,7 @@ package tools_launcher.app
 	import flash.display.Loader;
 	import flash.display.Sprite;
 	import flash.display.StageAlign;
+	import flash.display.StageQuality;
 	import flash.display.StageScaleMode;
 	import flash.events.ErrorEvent;
 	import flash.events.Event;
@@ -12,6 +13,7 @@ package tools_launcher.app
 	import flash.events.KeyboardEvent;
 	import flash.events.ProgressEvent;
 	import flash.events.SecurityErrorEvent;
+	import flash.events.UncaughtErrorEvent;
 	import flash.net.URLLoader;
 	import flash.net.URLRequest;
 	import flash.system.LoaderContext;
@@ -51,10 +53,8 @@ package tools_launcher.app
 
 			Fewf.init(stage, _swfUrlBase, "fewf-a801-tools-launcher");
 			
-			stage.align = StageAlign.TOP;
-			stage.scaleMode = StageScaleMode.SHOW_ALL;
-			stage.frameRate = 16;
-			
+			_applyStageSettings();
+
 			_setupI18n();
 			_showToolsScreen();
 			stage.addEventListener(KeyboardEvent.KEY_DOWN, _onKeyDown);
@@ -65,7 +65,7 @@ package tools_launcher.app
 		
 		private function _setupI18n() : void {
 			Fewf.i18n.parseFile("en", {
-				defaultFont: "Veranda",
+				defaultFont: "Times New Roman", // Was misspelled "Veranda" (Verdana), which Flash rendered using its fallback font (Times New Roman); kept as-is so the look stays the same
 				defaultScale: 1,
 				strings: {
 					"loading": { text:"Items left to load: {0}" },
@@ -211,6 +211,7 @@ package tools_launcher.app
 					_removeLoaderDisplay();
 				});
 				toolLoader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+				toolLoader.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
 				// Shared events can be triggered by the child tool
 				toolLoader.contentLoaderInfo.sharedEvents.addEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
 				toolLoader.loadBytes(data, ctx);
@@ -234,16 +235,43 @@ package tools_launcher.app
 			_toolsScreen.showMessage("tool_load_failed", tDetails);
 		}
 
+		// Runtime errors the tool itself didn't catch; otherwise these are silently ignored outside the debug player (ex: in the AIR app)
+		// Only traced, not shown to the user, since the tool covers the launcher's screen and many errors don't stop the tool from working
+		// (preventDefault isn't called, so the debug player still shows its usual error dialog)
+		private function _onToolUncaughtError(e:UncaughtErrorEvent) : void {
+			var tError:* = e.error;
+			var tDetails:String = tError is Error ? (tError as Error).getStackTrace() || (tError as Error).message
+			                    : tError is ErrorEvent ? (tError as ErrorEvent).text
+			                    : String(tError);
+			trace("[Main](_onToolUncaughtError) Uncaught error in tool '"+toolSwfUrl+"': "+tDetails);
+		}
+
 		// Fully unloads the current tool, so it stops running and can't dispatch shared events anymore
 		private function _unloadTool() : void {
 			if(!toolLoader) { return; }
 			toolLoader.contentLoaderInfo.sharedEvents.removeEventListener(ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME, onReopenSelectionLauncher);
 			toolLoader.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR, _onToolLoadFailed);
+			toolLoader.uncaughtErrorEvents.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, _onToolUncaughtError);
 			if(toolLoader.parent) { toolLoader.parent.removeChild(toolLoader); }
 			// Deferred since this can be called from inside the tool's own dispatchEvent, and its code may still run after it returns
+			// (stage settings are re-applied after the unload for the same reason, so the tool can't change them again afterwards)
 			var tLoader:Loader = toolLoader;
-			setTimeout(function():void{ tLoader.unloadAndStop(); }, 0);
+			setTimeout(function():void{
+				tLoader.unloadAndStop();
+				_applyStageSettings(); // Tool may have changed these
+			}, 0);
 			toolLoader = null;
+		}
+
+		/////////////////////////////
+		// Stage
+		/////////////////////////////
+		// Tools share the stage with the launcher and can change these, so they're re-applied whenever a tool is closed
+		private function _applyStageSettings() : void {
+			stage.align = StageAlign.TOP;
+			stage.scaleMode = StageScaleMode.SHOW_ALL;
+			stage.frameRate = 16;
+			stage.quality = StageQuality.HIGH; // Flash's default; set explicitly since tools can change it (ex: BEST while taking screenshots)
 		}
 
 		private function _removeLoaderDisplay() : void {

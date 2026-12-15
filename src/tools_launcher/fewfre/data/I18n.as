@@ -19,7 +19,7 @@ package tools_launcher.fewfre.data
 		private var _langLoadCacheBreak    : String;
 		
 		private var _messagesMap  : Dictionary;
-		private var _defaultFont  : String = "Veranda";
+		private var _defaultFont  : String = "Times New Roman";
 		private var _lang         : String;
 		
 		// Properties

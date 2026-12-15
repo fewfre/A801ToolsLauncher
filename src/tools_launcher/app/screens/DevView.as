@@ -3,6 +3,7 @@ package tools_launcher.app.screens
 	import flash.display.*;
 	import flash.events.*;
 
+	import tools_launcher.app.data.ConstantsApp;
 	import tools_launcher.app.data.Holidays;
 	import tools_launcher.app.ui.GameButton;
 	import tools_launcher.app.ui.GraphicHelpers;
@@ -20,10 +21,10 @@ package tools_launcher.app.screens
 		public static const HOLIDAY_CHANGED : String = "dev_view_holiday_changed"; // Holidays override was changed
 
 		public static const DEV_VIEW_SWF_URLS: Array = [
-			"projects.fewfre.com/a801/transformice/showroom/showroom.swf",
-			"projects.fewfre.com/a801/transformice/dressroom/dressroom.swf",
-			"projects.fewfre.com/a801/transformice/shaman_items/app.swf",
-			"projects.fewfre.com/a801/transformice/decorations/app.swf"
+			ConstantsApp.A801_PROJECTS_URL+"transformice/showroom/showroom.swf",
+			ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/dressroom.swf",
+			ConstantsApp.A801_PROJECTS_URL+"transformice/shaman_items/app.swf",
+			ConstantsApp.A801_PROJECTS_URL+"transformice/decorations/app.swf"
 		];
 
 		// Holiday override choices; null = use the date
@@ -66,7 +67,7 @@ package tools_launcher.app.screens
 			* Url Buttons
 			*****************************/
 			for(var i:int = 0; i < DEV_VIEW_SWF_URLS.length; i++) {
-				new GameButton(tBtnWidth, tBtnHeight).setTextUntranslated(DEV_VIEW_SWF_URLS[i].replace("projects.fewfre.com/a801/", "")).setOrigin(0.5, 0).setData(DEV_VIEW_SWF_URLS[i]).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onUrlClicked);
+				new GameButton(tBtnWidth, tBtnHeight).setTextUntranslated(DEV_VIEW_SWF_URLS[i].replace(ConstantsApp.A801_PROJECTS_URL, "")).setOrigin(0.5, 0).setData(DEV_VIEW_SWF_URLS[i]).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onUrlClicked);
 				yy += tBtnHeight + tBtnSpacing;
 			}
 
