@@ -14,8 +14,24 @@ package tools_launcher.resources
 		// App icons
 		[Embed (source="images/transformice-dressroom.png" )]
 		public static const tfmDressroom:Class;
+		[Embed (source="images/transformice-dressroom-valentine.png" )]
+		public static const tfmDressroom_valentine:Class;
+		[Embed (source="images/transformice-dressroom-easter.png" )]
+		public static const tfmDressroom_easter:Class;
+		[Embed (source="images/transformice-dressroom-halloween.png" )]
+		public static const tfmDressroom_halloween:Class;
+		[Embed (source="images/transformice-dressroom-christmas.png" )]
+		public static const tfmDressroom_christmas:Class;
 		[Embed (source="images/transformice-shaman-items.png" )]
 		public static const tfmShamanItems:Class;
+		[Embed (source="images/transformice-shaman-items-valentine.png" )]
+		public static const tfmShamanItems_valentine:Class;
+		[Embed (source="images/transformice-shaman-items-easter.png" )]
+		public static const tfmShamanItems_easter:Class;
+		[Embed (source="images/transformice-shaman-items-halloween.png" )]
+		public static const tfmShamanItems_halloween:Class;
+		[Embed (source="images/transformice-shaman-items-christmas.png" )]
+		public static const tfmShamanItems_christmas:Class;
 		[Embed (source="images/transformice-skill-tree.png" )]
 		public static const tfmSkillTree:Class;
 		[Embed (source="images/transformice-decorations.png" )]

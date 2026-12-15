@@ -1,4 +1,5 @@
 ## V1.2 - 12 December 2026
+- New holiday support: The icons now change for Transformice dressroom/shaman items on Valentines Day, Easter, Halloween, and Christmas seasons
 - [Code] Removed old AIR build stuff
 - [Code] Switching swf build from FlashDevelop (as3proj) to VSCode's as3mxml extension (using asconfig.json)
 - Added a new dev screen that can be opened with ` to visit links not on the main list (for testing purposes)

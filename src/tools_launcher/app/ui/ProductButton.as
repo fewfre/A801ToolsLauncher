@@ -19,15 +19,28 @@ package tools_launcher.app.ui
 		}
 
 		public function setVisuals(pLabel:String, pImage:DisplayObject, pImageScale:Number=1) : ProductButton {
-			_productImage = new Sprite();
-			_productImage.addChild(pImage);
+			setProductImage(pImage, pImageScale);
+			setText(pLabel);
+			this.Text.y += _bg.height*0.5;
+			return this;
+		}
+
+		// Can also be used later on to swap out the image (keeps its place in the display list and hover alpha)
+		public function setProductImage(pImage:DisplayObject, pImageScale:Number=1) : ProductButton {
+			var tNewImage:Sprite = new Sprite();
+			tNewImage.addChild(pImage);
 			pImage.x = -(pImage.width * pImageScale * 0.5 + 1);
 			pImage.y = -(pImage.height * pImageScale * 0.5 + 1);
 			pImage.scaleX = pImage.scaleY = pImageScale;
 
-			addChild(_productImage);
-			setText(pLabel);
-			this.Text.y += _bg.height*0.5;
+			if(_productImage && _productImage.parent) {
+				tNewImage.alpha = _productImage.alpha;
+				addChildAt(tNewImage, getChildIndex(_productImage));
+				removeChild(_productImage);
+			} else {
+				addChild(tNewImage);
+			}
+			_productImage = tNewImage;
 			return this;
 		}
 

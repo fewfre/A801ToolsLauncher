@@ -8,6 +8,7 @@ package tools_launcher.app.screens
 	import flash.net.navigateToURL;
 
 	import tools_launcher.app.data.ConstantsApp;
+	import tools_launcher.app.data.Holidays;
 	import tools_launcher.app.ui.GameButton;
 	import tools_launcher.app.ui.ProductButton;
 	import tools_launcher.fewfre.display.ButtonBase;
@@ -25,7 +26,10 @@ package tools_launcher.app.screens
 
 		// Storage
 		private var _tray                 : Sprite;
-		private var _openedInBrowserPopup : OpenedInBrowserPopup;
+		private var _messagePopup         : MessagePopup;
+		private var _tfmShamanItemsBtn    : ProductButton;
+		private var _tfmDressroomBtn      : ProductButton;
+		private var _currentHoliday       : String;
 
 		// Constructor
 		public function ToolsSelectionScreen() {
@@ -35,11 +39,12 @@ package tools_launcher.app.screens
 			addChild(_tray);
 
 			var tBtns:Vector.<GameButton>;
+			_currentHoliday = Holidays.getCurrentHoliday();
 
 			// Transformice
 			_addToolSection(0, -90, new Resource.transformice(), tBtns = new <GameButton>[
-				_newToolBtn(new Resource.tfmShamanItems(), 1, "Shaman Items", _onTransformiceShamanItemsChosen),
-				_newToolBtn(new Resource.tfmDressroom(), 1, "Dressroom", _onTransformiceDressroomChosen, 90),
+				_tfmShamanItemsBtn = _newToolBtn(_getTfmShamanItemsImage(_currentHoliday), 1, "Shaman Items", _onTransformiceShamanItemsChosen),
+				_tfmDressroomBtn = _newToolBtn(_getTfmDressroomImage(_currentHoliday), 1, "Dressroom", _onTransformiceDressroomChosen, 90),
 				_newToolBtn(new Resource.tfmSkillTree(), 1, "Skill Tree Builder", _onTransformiceSkillTreeChosen),
 			], 375, 145);
 			tBtns[0].x -= 10;
@@ -69,8 +74,8 @@ package tools_launcher.app.screens
 			tNekoTray.getChildAt(0).y += 22;
 
 			// Add note about /dressing
-			new TextBase("").setI18n("official_dressing").move(-315, -100).appendTo(_tray);
-			var tReadMoreLink:TextBase = new TextBase("", { color:0x0000FF }).setI18n("read_more").move(-315, -75).appendTo(_tray);
+			TextBase.i18n("official_dressing").move(-315, -100).appendTo(_tray);
+			var tReadMoreLink:TextBase = TextBase.i18n("read_more", { color:0x0000FF }).move(-315, -75).appendTo(_tray);
 			tReadMoreLink.buttonMode = true;
 			tReadMoreLink.mouseChildren = false;
 			tReadMoreLink.addEventListener("click", function():void{
@@ -81,7 +86,7 @@ package tools_launcher.app.screens
 			var tHeartExample:DisplayObject = _tray.addChild(new Resource.heartFull());
 			tHeartExample.x = 260;
 			tHeartExample.y = -100;
-			new TextBase("").setI18n("open_app_start").setOrigin(0, 0.5).move(tHeartExample.x + 20 + 3, tHeartExample.y + (20/2)).appendTo(_tray);
+			TextBase.i18n("open_app_start").setOrigin(0, 0.5).move(tHeartExample.x + 20 + 3, tHeartExample.y + (20/2)).appendTo(_tray);
 
 			// Add Discord Link
 			var tDiscordBtn:GameButton = _newToolBtn(new Resource.discordIcon(), 1, "Discord", _onDiscordClicked, 70);
@@ -90,13 +95,14 @@ package tools_launcher.app.screens
 			tDiscordBtn.x = (Fewf.stage.stageWidth*0.5) - 45;
 			tDiscordBtn.y = -(Fewf.stage.stageHeight*0.5) + 45;
 
-			_openedInBrowserPopup = new OpenedInBrowserPopup({});
-			_openedInBrowserPopup.addEventListener(OpenedInBrowserPopup.CLOSE, function():void{
-				if(_openedInBrowserPopup.parent) { _openedInBrowserPopup.parent.removeChild(_openedInBrowserPopup); }
-			});
+			_messagePopup = new MessagePopup();
+
+			// Screen is reused for the whole session, so re-check holiday visuals each time it's shown
+			addEventListener(Event.ADDED_TO_STAGE, _onAddedToStage);
 		}
 		public function appendTo(pParent:Sprite) : ToolsSelectionScreen { pParent.addChild(this); return this; }
-		public function removeSelf(): ToolsSelectionScreen { if(this.parent){ this.parent.removeChild(this); } return this; }
+		// Also closes any open popup, so it doesn't show up again the next time this screen is shown
+		public function removeSelf(): ToolsSelectionScreen { hideMessage(); if(this.parent){ this.parent.removeChild(this); } return this; }
 		public function on(type:String, listener:Function) : ToolsSelectionScreen { this.addEventListener(type, listener); return this; }
 		public function off(type:String, listener:Function) : ToolsSelectionScreen { this.removeEventListener(type, listener); return this; }
 
@@ -112,6 +118,49 @@ package tools_launcher.app.screens
 				}
 			}
 			return false;
+		}
+
+		/** Shows a popup over this screen; pDetails is optional untranslated text shown below the message (ex: error text) */
+		public function showMessage(pKey:String, pDetails:String=null) : ToolsSelectionScreen {
+			_messagePopup.setMessage(pKey, pDetails).appendTo(this);
+			return this;
+		}
+
+		public function hideMessage() : ToolsSelectionScreen {
+			_messagePopup.removeSelf();
+			return this;
+		}
+
+		/////////////////////////////
+		// Holidays
+		/////////////////////////////
+		private function _onAddedToStage(e:Event) : void {
+			refreshHolidayVisuals();
+		}
+
+		/** Swaps holiday specific images if the current holiday has changed since they were last set */
+		public function refreshHolidayVisuals() : void {
+			var tCurrentHoliday:String = Holidays.getCurrentHoliday();
+			if(tCurrentHoliday == _currentHoliday) { return; }
+			_currentHoliday = tCurrentHoliday;
+			_tfmDressroomBtn.setProductImage(_getTfmDressroomImage(tCurrentHoliday), 1);
+			_tfmShamanItemsBtn.setProductImage(_getTfmShamanItemsImage(tCurrentHoliday), 1);
+		}
+
+		private function _getTfmDressroomImage(pHoliday:String) : DisplayObject {
+			return pHoliday == Holidays.VALENTINE ? new Resource.tfmDressroom_valentine()
+			     : pHoliday == Holidays.EASTER ? new Resource.tfmDressroom_easter()
+			     : pHoliday == Holidays.HALLOWEEN ? new Resource.tfmDressroom_halloween()
+			     : pHoliday == Holidays.CHRISTMAS ? new Resource.tfmDressroom_christmas()
+			     : new Resource.tfmDressroom();
+		}
+
+		private function _getTfmShamanItemsImage(pHoliday:String) : DisplayObject {
+			return pHoliday == Holidays.VALENTINE ? new Resource.tfmShamanItems_valentine()
+			     : pHoliday == Holidays.EASTER ? new Resource.tfmShamanItems_easter()
+			     : pHoliday == Holidays.HALLOWEEN ? new Resource.tfmShamanItems_halloween()
+			     : pHoliday == Holidays.CHRISTMAS ? new Resource.tfmShamanItems_christmas()
+			     : new Resource.tfmShamanItems();
 		}
 
 		/////////////////////////////
@@ -215,7 +264,7 @@ package tools_launcher.app.screens
 
 		private function _openLink(pUrl:String) : void {
 			navigateToURL(new URLRequest(pUrl), "_blank");
-			addChild(_openedInBrowserPopup);
+			showMessage("OpenedInBrowser");
 		}
 	}
 }

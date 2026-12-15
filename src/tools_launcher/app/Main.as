@@ -6,6 +6,7 @@ package tools_launcher.app
 	import flash.display.Sprite;
 	import flash.display.StageAlign;
 	import flash.display.StageScaleMode;
+	import flash.events.ErrorEvent;
 	import flash.events.Event;
 	import flash.events.IOErrorEvent;
 	import flash.events.KeyboardEvent;
@@ -76,6 +77,7 @@ package tools_launcher.app
 					"Discord": { "text":"Discord" },
 					"open_app_start": { "text":"= open on app load" },
 					"OpenedInBrowser": { "text":"Link opened in web browser" },
+					"tool_load_failed": { "text":"Failed to load tool; please try again later." },
 					"dev_view_title": { "text":"Dev View" }
 				}
 			});
@@ -92,6 +94,7 @@ package tools_launcher.app
 				_toolsScreen = new ToolsSelectionScreen().on(ToolsSelectionScreen.TOOL_CHOSEN, _onToolChosen);
 			}
 			_toolsScreen.appendTo(this);
+			_resetKeyboardFocus(); // Focus may have been on a tool button, or inside the tool that was just closed
 		}
 		
 		private function _onToolChosen(e:FewfEvent) : void {
@@ -100,6 +103,7 @@ package tools_launcher.app
 		
 		private function _doToolChoiceClicked(pBase:String, pSwf:String) : void {
 			if(_toolsScreen) _toolsScreen.removeSelf();
+			_resetKeyboardFocus(); // Clicked tool button was just removed, so keyboard input would otherwise not reach the loaded tool
 			_loadTool(pBase+pSwf, pBase);
 		}
 		
@@ -121,13 +125,26 @@ package tools_launcher.app
 				return;
 			}
 			if(!_devView) {
-				_devView = new DevView().on(DevView.URL_CHOSEN, _onDevViewUrlChosen).on(DevView.CLOSE, function(e:Event):void{ _closeDevView(); });
+				_devView = new DevView().on(DevView.URL_CHOSEN, _onDevViewUrlChosen).on(DevView.CLOSE, function(e:Event):void{ _closeDevView(); })
+					.on(DevView.HOLIDAY_CHANGED, _onDevViewHolidayChanged);
 			}
 			_devView.appendTo(this);
 		}
 
 		private function _closeDevView() : void {
 			if(_devView) _devView.removeSelf();
+			_resetKeyboardFocus();
+		}
+
+		private function _onDevViewHolidayChanged(e:Event) : void {
+			_closeDevView();
+			if(_toolsScreen) _toolsScreen.refreshHolidayVisuals();
+		}
+
+		// Clicking a button gives it keyboard focus; if it's then removed from the stage, key presses stop reaching
+		// the stage KEY_DOWN listener (ex: the ` dev view toggle) until the user clicks again, so hand focus back to the stage
+		private function _resetKeyboardFocus() : void {
+			if(stage) stage.focus = stage;
 		}
 
 		private function _onDevViewUrlChosen(e:FewfEvent) : void {
@@ -195,17 +212,22 @@ package tools_launcher.app
 				toolLoader.loadBytes(data, ctx);
 				addChild(toolLoader);
 			}
-			catch(e:*) {
-				_onToolLoadFailed(e);
+			catch(err:*) {
+				_onToolLoadFailed(err);
 			}
 		}
 
-		// Download or swf load failed; go back to the tools selection screen instead of leaving the loader up forever
-		private function _onToolLoadFailed(e:*) : void {
-			trace("[Main](_onToolLoadFailed) Failed to load tool '"+toolSwfUrl+"': "+e);
+		// Download or swf load failed; go back to the tools selection screen (with an error popup) instead of leaving the loader up forever
+		// pError is either an ErrorEvent (IOErrorEvent / SecurityErrorEvent) or a thrown Error
+		private function _onToolLoadFailed(pError:*) : void {
+			var tDetails:String = pError is ErrorEvent ? (pError as ErrorEvent).text : pError is Error ? (pError as Error).message : String(pError);
+			trace("[Main](_onToolLoadFailed) Failed to load tool '"+toolSwfUrl+"': "+pError);
 			_removeLoaderDisplay();
 			_unloadTool();
 			if(!_toolsScreen || !_toolsScreen.parent) { _showToolsScreen(); }
+			// URLLoader errors already include the url in their text, so only add it when it's missing
+			if(tDetails.indexOf(toolSwfUrl) == -1) { tDetails = toolSwfUrl+"\n"+tDetails; }
+			_toolsScreen.showMessage("tool_load_failed", tDetails);
 		}
 
 		// Fully unloads the current tool, so it stops running and can't dispatch shared events anymore

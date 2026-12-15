@@ -3,6 +3,7 @@ package tools_launcher.app.screens
 	import flash.display.*;
 	import flash.events.*;
 
+	import tools_launcher.app.data.Holidays;
 	import tools_launcher.app.ui.GameButton;
 	import tools_launcher.app.ui.GraphicHelpers;
 	import tools_launcher.fewfre.display.ButtonBase;
@@ -16,6 +17,7 @@ package tools_launcher.app.screens
 		// Constants
 		public static const CLOSE      : String = "close_dev_view";
 		public static const URL_CHOSEN : String = "dev_view_url_chosen"; // FewfEvent, data = url path without protocol
+		public static const HOLIDAY_CHANGED : String = "dev_view_holiday_changed"; // Holidays override was changed
 
 		public static const DEV_VIEW_SWF_URLS: Array = [
 			"projects.fewfre.com/a801/transformice/showroom/showroom.swf",
@@ -24,8 +26,19 @@ package tools_launcher.app.screens
 			"projects.fewfre.com/a801/transformice/decorations/app.swf"
 		];
 
+		// Holiday override choices; null = use the date
+		private static const HOLIDAY_OVERRIDES: Array = [
+			{ label:"Auto", value:null },
+			{ label:"None", value:Holidays.NONE },
+			{ label:"Valentine", value:Holidays.VALENTINE },
+			{ label:"Easter", value:Holidays.EASTER },
+			{ label:"Halloween", value:Holidays.HALLOWEEN },
+			{ label:"Christmas", value:Holidays.CHRISTMAS }
+		];
+
 		// Storage
-		private var _tray : RoundRectangle;
+		private var _tray        : RoundRectangle;
+		private var _holidayText : TextBase;
 
 		// Constructor
 		public function DevView() {
@@ -41,12 +54,12 @@ package tools_launcher.app.screens
 			* Background
 			*****************************/
 			var tBtnWidth:Number = 400, tBtnHeight:Number = 26, tBtnSpacing:Number = 6;
-			var tWidth:Number = tBtnWidth + 40, tHeight:Number = 60 + DEV_VIEW_SWF_URLS.length * (tBtnHeight + tBtnSpacing);
+			var tWidth:Number = tBtnWidth + 40, tHeight:Number = 60 + DEV_VIEW_SWF_URLS.length * (tBtnHeight + tBtnSpacing) + 30 + tBtnHeight;
 			_tray = new RoundRectangle(tWidth, tHeight).toOrigin(0.5).appendTo(this);
 			_tray.drawAsTray();
 
 			var yy:Number = -tHeight*0.5 + 22;
-			new TextBase("", { size:16, y:yy }).setI18n("dev_view_title").appendTo(_tray.root);
+			TextBase.i18n("dev_view_title", { size:16, y:yy }).appendTo(_tray.root);
 			yy += 25;
 
 			/****************************
@@ -56,14 +69,41 @@ package tools_launcher.app.screens
 				new GameButton(tBtnWidth, tBtnHeight).setTextUntranslated(DEV_VIEW_SWF_URLS[i].replace("projects.fewfre.com/a801/", "")).setOrigin(0.5, 0).setData(DEV_VIEW_SWF_URLS[i]).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onUrlClicked);
 				yy += tBtnHeight + tBtnSpacing;
 			}
+
+			/****************************
+			* Holiday Override
+			*****************************/
+			yy += 4;
+			_holidayText = new TextBase("", { size:12 }).move(0, yy + 8).appendTo(_tray.root);
+			_updateHolidayText();
+			yy += 20;
+
+			var tHolidayBtnWidth:Number = (tBtnWidth - tBtnSpacing*(HOLIDAY_OVERRIDES.length-1)) / HOLIDAY_OVERRIDES.length;
+			var xx:Number = -tBtnWidth*0.5;
+			for(i = 0; i < HOLIDAY_OVERRIDES.length; i++) {
+				new GameButton(tHolidayBtnWidth, tBtnHeight).setTextUntranslated(HOLIDAY_OVERRIDES[i].label).setOrigin(0, 0).setData(HOLIDAY_OVERRIDES[i].value).move(xx, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onHolidayClicked);
+				xx += tHolidayBtnWidth + tBtnSpacing;
+			}
 		}
-		public function appendTo(pParent:Sprite) : DevView { pParent.addChild(this); return this; }
+		public function appendTo(pParent:Sprite) : DevView { _updateHolidayText(); pParent.addChild(this); return this; }
 		public function removeSelf(): DevView { if(this.parent){ this.parent.removeChild(this); } return this; }
 		public function on(type:String, listener:Function) : DevView { this.addEventListener(type, listener); return this; }
 		public function off(type:String, listener:Function) : DevView { this.removeEventListener(type, listener); return this; }
 
 		private function _onUrlClicked(pEvent:Event) : void {
 			dispatchEvent(new FewfEvent(URL_CHOSEN, (pEvent.currentTarget as ButtonBase).data));
+		}
+
+		private function _onHolidayClicked(pEvent:Event) : void {
+			Holidays.setOverride((pEvent.currentTarget as ButtonBase).data as String);
+			_updateHolidayText();
+			dispatchEvent(new Event(HOLIDAY_CHANGED));
+		}
+
+		private function _updateHolidayText() : void {
+			var tOverride:String = Holidays.holidayOverride;
+			var tCurrent:String = Holidays.getCurrentHoliday();
+			_holidayText.setText("Holiday: " + (tOverride ? tCurrent + " (override)" : tCurrent + " (auto)"));
 		}
 
 		private function _onCloseClicked(pEvent:Event) : void {
