@@ -106,13 +106,13 @@ package tools_launcher.app
 		}
 		
 		private function _onToolChosen(e:FewfEvent) : void {
-			_doToolChoiceClicked(e.data.base, e.data.swf);
+			_doToolChoiceClicked(e.data.base, e.data.swf, e.data.initialProduct);
 		}
 		
-		private function _doToolChoiceClicked(pBase:String, pSwf:String) : void {
+		private function _doToolChoiceClicked(pBase:String, pSwf:String, pInitialProduct:String=null) : void {
 			if(_toolsScreen) _toolsScreen.removeSelf();
 			_resetKeyboardFocus(); // Clicked tool button was just removed, so keyboard input would otherwise not reach the loaded tool
-			_loadTool(pBase+pSwf, pBase);
+			_loadTool(pBase+pSwf, pBase, pInitialProduct);
 		}
 		
 		/////////////////////////////
@@ -167,12 +167,14 @@ package tools_launcher.app
 		/////////////////////////////
 		private var _toolSwfUrl     : String;
 		private var _toolSwfUrlBase : String;
+		private var _toolInitialProduct : String;
 		private var _toolUrlLoader  : URLLoader;
 		private var _toolLoader     : Loader;
 
-		private function _loadTool(pSwfUrl:String, pBase:String) : void {
+		private function _loadTool(pSwfUrl:String, pBase:String, pInitialProduct:String=null) : void {
 			_toolSwfUrl = pSwfUrl;
 			_toolSwfUrlBase = pBase;
+			_toolInitialProduct = pInitialProduct;
 			_toolStartLoad();
 		}
 
@@ -187,6 +189,8 @@ package tools_launcher.app
 			_toolUrlLoader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, _onToolLoadFailed);
 			_toolUrlLoader.addEventListener(ProgressEvent.PROGRESS, _onToolLoadProgress);
 			var tNow:Date = new Date(), tCacheBreak:String = [ConstantsApp.VERSION, tNow.getFullYear(), tNow.getMonth(), tNow.getDate()].join("-"); // Cache break once a day to be safe
+			// Dev view's cache buster makes every load unique instead, so a tool uploaded earlier today isn't served from the cache
+			if(_devView && _devView.cacheBusterEnabled) { tCacheBreak += "-" + tNow.time; }
 			_toolUrlLoader.load(new URLRequest(_toolSwfUrl + "?d=" + tCacheBreak));
 		}
 
@@ -204,6 +208,8 @@ package tools_launcher.app
 				reopenSelectionLauncherSharedEventName: ConstantsApp.REOPEN_SELECTION_LAUNCHER_SHARED_EVENT_NAME,
 				launcherSessionId: _sessionId
 			};
+			// Lets tools that have multiple parts (ex: the showroom) know which one to open on; only set when there is one, since parameters must be strings
+			if(_toolInitialProduct) { tContext.parameters.initialProduct = _toolInitialProduct; }
 			
 			// Remove all elements on screen
 			while (numChildren) {
@@ -248,7 +254,7 @@ package tools_launcher.app
 		private function _retryToolLoad() : void {
 			if(_toolsScreen) _toolsScreen.removeSelf();
 			_resetKeyboardFocus();
-			_loadTool(_toolSwfUrl, _toolSwfUrlBase);
+			_loadTool(_toolSwfUrl, _toolSwfUrlBase, _toolInitialProduct);
 		}
 
 		// User clicked cancel on the loader display, either while downloading or while the swf is initializing

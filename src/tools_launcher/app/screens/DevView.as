@@ -21,10 +21,14 @@ package tools_launcher.app.screens
 		public static const HOLIDAY_CHANGED : String = "dev_view_holiday_changed"; // Holidays override was changed
 
 		public static const DEV_VIEW_SWF_URLS: Array = [
-			ConstantsApp.A801_PROJECTS_URL+"transformice/showroom/showroom.swf",
-			ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/dressroom.swf",
-			ConstantsApp.A801_PROJECTS_URL+"transformice/shaman_items/app.swf",
-			ConstantsApp.A801_PROJECTS_URL+"transformice/decorations/app.swf"
+			{ label:"TFM Dressroom (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/dressroom.swf" },
+			{ label:"TFM Shaman Items (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/shaman_items/app.swf" },
+			{ label:"TFM Decorations (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/decorations/app.swf" },
+			// { label:"TFM Dressroom V1.34 (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/archive/V1.34-pre-showroom/dressroom.swf" },
+			// { label:"TFM Shaman Items v1.15 (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/shaman_items/archive/v1.15-pre-showroom/app.swf" },
+			// { label:"TFM Decorations v1.5 (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/decorations/archive/v1.5-pre-showroom/app.swf" },
+			{ label:"TFM Dressroom V1.29h (pre 1px rounded rectangle size fix)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/archive/V1.29h_pre_roundedrectangle_1px_bad_size_fix/dressroom.swf" },
+			{ label:"TFM Showroom (live)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/showroom/showroom.swf" },
 		];
 
 		// Holiday override choices; null = use the date
@@ -40,6 +44,8 @@ package tools_launcher.app.screens
 		// Storage
 		private var _tray        : RoundRectangle;
 		private var _holidayText : TextBase;
+		private var _cacheBusterBtn : GameButton;
+		private var _cacheBusterEnabled : Boolean = false;
 		private var _errorText   : TextBase;
 		private var _errorTextY  : Number; // Error text is last, and the tray grows to fit it
 
@@ -69,7 +75,7 @@ package tools_launcher.app.screens
 			* Url Buttons
 			*****************************/
 			for(var i:int = 0; i < DEV_VIEW_SWF_URLS.length; i++) {
-				new GameButton(tBtnWidth, tBtnHeight).setTextUntranslated(DEV_VIEW_SWF_URLS[i].replace(ConstantsApp.A801_PROJECTS_URL, "")).setOrigin(0.5, 0).setData(DEV_VIEW_SWF_URLS[i]).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onUrlClicked);
+				new GameButton(tBtnWidth, tBtnHeight).setTextUntranslated(DEV_VIEW_SWF_URLS[i].label).setOrigin(0.5, 0).setData(DEV_VIEW_SWF_URLS[i].url).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onUrlClicked);
 				yy += tBtnHeight + tBtnSpacing;
 			}
 
@@ -87,6 +93,13 @@ package tools_launcher.app.screens
 				new GameButton(tHolidayBtnWidth, tBtnHeight).setTextUntranslated(HOLIDAY_OVERRIDES[i].label).setOrigin(0, 0).setData(HOLIDAY_OVERRIDES[i].value).move(xx, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onHolidayClicked);
 				xx += tHolidayBtnWidth + tBtnSpacing;
 			}
+			yy += tBtnHeight + tBtnSpacing;
+
+			/****************************
+			* Cache Buster
+			*****************************/
+			_cacheBusterBtn = new GameButton(tBtnWidth, tBtnHeight).setOrigin(0.5, 0).move(0, yy).appendTo(_tray.root).on(ButtonBase.CLICK, _onCacheBusterClicked) as GameButton;
+			_updateCacheBusterText();
 			yy += tBtnHeight + 10;
 
 			/****************************
@@ -100,6 +113,9 @@ package tools_launcher.app.screens
 		public function removeSelf(): DevView { if(this.parent){ this.parent.removeChild(this); } return this; }
 		public function on(type:String, listener:Function) : DevView { this.addEventListener(type, listener); return this; }
 		public function off(type:String, listener:Function) : DevView { this.removeEventListener(type, listener); return this; }
+
+		/** When on, every tool load gets a unique url, so a tool uploaded earlier today isn't served from the cache */
+		public function get cacheBusterEnabled() : Boolean { return _cacheBusterEnabled; }
 
 		/** pError is null if no tool has had an uncaught error this session */
 		public function setLastToolError(pError:String) : DevView {
@@ -130,6 +146,15 @@ package tools_launcher.app.screens
 			Holidays.setOverride((pEvent.currentTarget as ButtonBase).data as String);
 			_updateHolidayText();
 			dispatchEvent(new Event(HOLIDAY_CHANGED));
+		}
+
+		private function _onCacheBusterClicked(pEvent:Event) : void {
+			_cacheBusterEnabled = !_cacheBusterEnabled;
+			_updateCacheBusterText();
+		}
+
+		private function _updateCacheBusterText() : void {
+			_cacheBusterBtn.setTextUntranslated(_cacheBusterEnabled ? "Cache buster: On (tools always re-downloaded)" : "Cache buster: Off (tools re-downloaded once a day)");
 		}
 
 		private function _updateHolidayText() : void {

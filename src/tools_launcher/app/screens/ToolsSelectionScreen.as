@@ -23,7 +23,7 @@ package tools_launcher.app.screens
 	public class ToolsSelectionScreen extends Sprite
 	{
 		// Constants
-		public static const TOOL_CHOSEN : String = "tools_selection_tool_chosen"; // FewfEvent, data = { base:String, swf:String }
+		public static const TOOL_CHOSEN : String = "tools_selection_tool_chosen"; // FewfEvent, data = { base:String, swf:String, initialProduct:String (null if none) }
 
 		// Storage
 		private var _tray                 : Sprite;
@@ -263,7 +263,7 @@ package tools_launcher.app.screens
 				return;
 			}
 			var tBase:String = Fewf.networkProtocol+"://"+ConstantsApp.A801_PROJECTS_URL+pTool.path;
-			dispatchEvent(new FewfEvent(TOOL_CHOSEN, { base:tBase, swf:pTool.swf }));
+			dispatchEvent(new FewfEvent(TOOL_CHOSEN, { base:tBase, swf:pTool.swf, initialProduct:pTool.initialProduct }));
 		}
 
 		private function _openLink(pUrl:String) : void {
