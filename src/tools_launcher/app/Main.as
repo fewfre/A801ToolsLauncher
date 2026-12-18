@@ -30,6 +30,11 @@ package tools_launcher.app
 	[SWF(backgroundColor="0x6A7495" , width="900" , height="425")]
 	public class Main extends Sprite
 	{
+		// Constants
+		// Launcher screen runs smoother for its holiday particles; tools get the frame rate they've always been loaded with
+		private static const LAUNCHER_FRAME_RATE : Number = 30;
+		private static const TOOL_FRAME_RATE     : Number = 16;
+
 		// Storage
 		private var _loaderDisplay   : LoaderDisplay;
 		private var _swfUrlBase      : String;
@@ -86,7 +91,11 @@ package tools_launcher.app
 					"save_failed": { "text":"Couldn't save setting; local storage may be disabled." },
 					"retry": { "text":"Retry" },
 					"cancel": { "text":"Cancel" },
-					"dev_view_title": { "text":"Dev View" }
+					"dev_view_title": { "text":"Dev View" },
+					"holiday_greeting_valentine": { "text":"Spread the love this Valentine's Day!" },
+					"holiday_greeting_easter": { "text":"Hoppy Easter! Happy egg hunting!" },
+					"holiday_greeting_halloween": { "text":"Have a spooky Halloween!" },
+					"holiday_greeting_christmas": { "text":"Stay cozy, and happy holidays!" }
 				}
 			});
 		}
@@ -103,6 +112,7 @@ package tools_launcher.app
 			}
 			_toolsScreen.appendTo(this);
 			_resetKeyboardFocus(); // Focus may have been on a tool button, or inside the tool that was just closed
+			_updateFrameRate();
 		}
 		
 		private function _onToolChosen(e:FewfEvent) : void {
@@ -175,6 +185,7 @@ package tools_launcher.app
 			_toolSwfUrl = pSwfUrl;
 			_toolSwfUrlBase = pBase;
 			_toolInitialProduct = pInitialProduct;
+			_updateFrameRate(); // Tools screen is always removed before a tool loads, so this drops back to the tool frame rate
 			_toolStartLoad();
 		}
 
@@ -313,8 +324,12 @@ package tools_launcher.app
 		private function _applyStageSettings() : void {
 			stage.align = StageAlign.TOP;
 			stage.scaleMode = StageScaleMode.SHOW_ALL;
-			stage.frameRate = 16;
+			_updateFrameRate();
 			stage.quality = StageQuality.HIGH; // Flash's default; set explicitly since tools can change it (ex: BEST while taking screenshots)
+		}
+
+		private function _updateFrameRate() : void {
+			stage.frameRate = _toolsScreen && _toolsScreen.parent ? LAUNCHER_FRAME_RATE : TOOL_FRAME_RATE;
 		}
 
 		private function _removeLoaderDisplay() : void {

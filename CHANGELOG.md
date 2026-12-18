@@ -1,6 +1,7 @@
 ## V1.2 - 12 December 2026
 - An error message is now shown if a tool fails to load, instead of the loader staying up forever
 - New holiday support: The icons now change for Transformice dressroom/shaman items on Valentines Day, Easter, Halloween, and Christmas seasons
+	- Holidays now also theme the main screen: background/tray colors, ambient particles (hearts, petals, autumn leaves, snow), snow-capped/cobwebbed trays for Christmas/Halloween, and a greeting
 - Tool load error message now has a "Retry" button, and the loading screen has a "Cancel" button
 - Dead Maze dressroom can now also be set to open on app load (heart button)
 - Version number now shown in the bottom right, which links to the source code
