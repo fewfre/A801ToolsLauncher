@@ -1,4 +1,4 @@
-## V1.2 - 12 December 2026
+## V1.2 - 18 December 2026
 - An error message is now shown if a tool fails to load, instead of the loader staying up forever
 - New holiday support: The icons now change for Transformice dressroom/shaman items on Valentines Day, Easter, Halloween, and Christmas seasons
 	- Holidays now also theme the main screen: background/tray colors, ambient particles (hearts, petals, autumn leaves, snow), snow-capped/cobwebbed trays for Christmas/Halloween, and a greeting
