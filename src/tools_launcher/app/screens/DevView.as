@@ -28,7 +28,7 @@ package tools_launcher.app.screens
 			// { label:"TFM Shaman Items v1.15 (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/shaman_items/archive/v1.15-pre-showroom/app.swf" },
 			// { label:"TFM Decorations v1.5 (pre-showroom)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/decorations/archive/v1.5-pre-showroom/app.swf" },
 			{ label:"TFM Dressroom V1.29h (pre 1px rounded rectangle size fix)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/dressroom/archive/V1.29h_pre_roundedrectangle_1px_bad_size_fix/dressroom.swf" },
-			{ label:"TFM Showroom (no default tool set)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/showroom/showroom.swf" },
+			{ label:"TFM Showroom (test build)", url:ConstantsApp.A801_PROJECTS_URL+"transformice/showroom/archive/test/showroom.swf" },
 		];
 
 		// Holiday override choices; null = use the date

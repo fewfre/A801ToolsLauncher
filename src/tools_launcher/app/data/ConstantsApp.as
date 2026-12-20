@@ -8,7 +8,7 @@ package tools_launcher.app.data
 		/////////////////////////////
 		// General
 		/////////////////////////////
-		public static const VERSION    : String = "1.2";
+		public static const VERSION    : String = "1.2b";
 		public static const SOURCE_URL : String = "https://github.com/fewfre/A801ToolsLauncher";
 		public static const DISCORD_URL : String = "https://discord.gg/DREPH9GqWw";
 		// No protocol, since tool swfs are loaded using Fewf.networkProtocol (ex: "transformice/dressroom/" is appended to get a tool's folder)

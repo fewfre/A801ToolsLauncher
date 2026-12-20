@@ -3,13 +3,15 @@ package tools_launcher.app.ui
 	import flash.display.DisplayObject;
 	import flash.display.Sprite;
 	import flash.events.Event;
+	import flash.geom.ColorTransform;
 
 	public class ProductButton extends GameButton
 	{
 		// Constants
-		private static const TEXT_COLOR       : int = 0xC2C2DA;
-		private static const TEXT_COLOR_OVER  : int = 0xB2B2CA;
-		private static const IMAGE_ALPHA_OVER : Number = 0.8;
+		private static const TEXT_COLOR      : int = 0xC2C2DA;
+		private static const TEXT_COLOR_OVER : int = 0xE2E2FA;
+		private static const IMAGE_COLOR      : ColorTransform = new ColorTransform();
+		private static const IMAGE_COLOR_OVER : ColorTransform = new ColorTransform(1.25, 1.25, 1.25); // Image is brightened on hover
 
 		// Storage
 		private var _productImage : Sprite;
@@ -29,7 +31,7 @@ package tools_launcher.app.ui
 			return this;
 		}
 
-		// Can also be used later on to swap out the image (keeps its place in the display list and hover alpha)
+		// Can also be used later on to swap out the image (keeps its place in the display list and hover look)
 		public function setProductImage(pImage:DisplayObject, pImageScale:Number=1) : ProductButton {
 			var tNewImage:Sprite = new Sprite();
 			tNewImage.addChild(pImage);
@@ -38,7 +40,7 @@ package tools_launcher.app.ui
 			pImage.scaleX = pImage.scaleY = pImageScale;
 
 			if(_productImage && _productImage.parent) {
-				tNewImage.alpha = _productImage.alpha;
+				tNewImage.transform.colorTransform = _productImage.transform.colorTransform;
 				addChildAt(tNewImage, getChildIndex(_productImage));
 				removeChild(_productImage);
 			} else {
@@ -51,7 +53,7 @@ package tools_launcher.app.ui
 		/////////////////////////////
 		// Render
 		/////////////////////////////
-		// Super handles the background; these just restore the original text/image hover look
+		// Super handles the background; these handle the text/image hover look
 		override protected function _renderUp() : void {
 			// Also called on click, while the mouse is still over the button, so keep the hover look in that case
 			if(_isMouseOver) { _renderOver(); return; }
@@ -83,7 +85,7 @@ package tools_launcher.app.ui
 
 		private function _setHoverVisuals(pOver:Boolean) : void {
 			if(_text) _text.color = pOver ? TEXT_COLOR_OVER : TEXT_COLOR;
-			if(_productImage) _productImage.alpha = pOver ? IMAGE_ALPHA_OVER : 1;
+			if(_productImage) _productImage.transform.colorTransform = pOver ? IMAGE_COLOR_OVER : IMAGE_COLOR;
 		}
 	}
 }

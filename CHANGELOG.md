@@ -5,6 +5,7 @@
 - Tool load error message now has a "Retry" button, and the loading screen has a "Cancel" button
 - Dead Maze dressroom can now also be set to open on app load (heart button)
 - Version number now shown in the bottom right, which links to the source code
+- Product button image is now brightened on hover instead of becoming more transparent
 - [Code] Removed old AIR build stuff
 - [Code] Switching swf build from FlashDevelop (as3proj) to VSCode's as3mxml extension (using asconfig.json)
 - Added a new dev screen that can be opened with ` to visit links not on the main list (for testing purposes)
